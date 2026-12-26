@@ -34,7 +34,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 DB = os.getenv("CLASS_DB", "classroom.sqlite3")
-app = FastAPI(title="知语教室", version="0.4")
+app = FastAPI(title="知语教室", version="0.5")
 writer = Lock()
 
 
@@ -122,6 +122,11 @@ def generate(engine,msgs):
 
 
 @app.get("/")
+@app.get("/demo.html")
+def demo():
+    return FileResponse(Path(__file__).with_name("demo.html"))
+
+
 @app.get("/index.html")
 def home():
     return FileResponse(Path(__file__).with_name("index.html"))

@@ -57,6 +57,10 @@ with sync_playwright() as p:
     threading.Thread(target=web.run,kwargs={'sockets':[sock]},daemon=True).start()
     while not web.started:time.sleep(.02)
     page.goto(f'http://127.0.0.1:{server.PORT}/')
+    page.click('#suggest')
+    assert page.locator('.seat.fresh').count()==4
+    assert not received
+    page.click('#lab')
     page.select_option('#engine','local')
     page.wait_for_selector('#log article',state='detached')
     page.locator('.card').first.click()

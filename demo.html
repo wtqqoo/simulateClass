@@ -1,0 +1,1891 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>知语教室 · 微格试讲</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #193a33;
+        --dim: #5c716a;
+        --green: #126853;
+        --line: #dfe5dc;
+        --mint: #e0f3e9;
+        --paper: #f5f5ee;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.55 system-ui,
+          "Microsoft Yahei",
+          sans-serif;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 13px;
+        cursor: pointer;
+        transition:
+          background 0.16s,
+          border-color 0.16s;
+      }
+      button:hover,
+      select:hover {
+        background: #edf6ee;
+        border-color: #96bdab;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #e7ad52;
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button svg,
+      .mark,
+      svg.ico {
+        vertical-align: -4px;
+        width: 19px;
+        height: 19px;
+      }
+      button svg {
+        margin-right: 5px;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+      }
+      .wrap {
+        width: min(1220px, 94%);
+        margin: auto;
+      }
+      .row,
+      header .wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header .wrap {
+        min-height: 72px;
+        padding: 12px 0;
+        font-size: 14px;
+      }
+      .brand {
+        font-weight: 800;
+        font-size: 21px;
+        letter-spacing: 1px;
+      }
+      .mark {
+        width: 39px;
+        height: 39px;
+      }
+      .tag {
+        padding: 3px 10px;
+        border-radius: 8px;
+        color: var(--green);
+        background: #e8f5ed;
+        font-size: 12px;
+      }
+      .space {
+        flex: 1;
+      }
+      small,
+      .dim,
+      footer {
+        font-size: 13px;
+        color: var(--dim);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 24px;
+        letter-spacing: 0.2px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      .top {
+        margin: 21px auto 16px;
+      }
+      #timer {
+        font-variant-numeric: tabular-nums;
+        font-weight: 650;
+        letter-spacing: 1px;
+      }
+      #pause {
+        padding: 5px 11px;
+        font-size: 13px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        gap: 19px;
+      }
+      .board {
+        background: radial-gradient(ellipse at 76% 40%, #286853, #124539 80%);
+        color: white;
+        border-radius: 20px;
+        position: relative;
+        overflow: hidden;
+        min-height: 227px;
+        display: grid;
+        grid-template-columns: 56% 44%;
+        align-items: center;
+        padding: 18px 0 19px 29px;
+        box-shadow: inset 0 -5px #103d32;
+      }
+      .board:after {
+        content: "";
+        position: absolute;
+        bottom: 6px;
+        background: #ffe19c;
+        left: 32px;
+        width: 42px;
+        height: 6px;
+        border-radius: 4px;
+        box-shadow: 51px 0 #fff;
+      }
+      #art svg {
+        width: 100%;
+        max-height: 222px;
+        display: block;
+      }
+      #black {
+        font-size: clamp(24px, 2.25vw, 36px);
+        letter-spacing: 1px;
+        font-family: "Noto Serif CJK SC", serif;
+        font-weight: 700;
+        line-height: 1.55;
+        margin: 12px 0 8px;
+        overflow-wrap: anywhere;
+      }
+      #black em {
+        color: #ffe2a0;
+        font-style: normal;
+      }
+      #phase {
+        font-size: 13px;
+        color: #d1edda;
+        letter-spacing: 1px;
+      }
+      #caption {
+        font-size: 14px;
+        color: #c5e1d4;
+      }
+      #boardControls {
+        margin-top: 14px;
+        display: flex;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      #boardControls button {
+        padding: 5px 11px;
+        background: #ffffff13;
+        color: #fff;
+        border-color: #ffffff45;
+        font-size: 13px;
+      }
+      #boardControls button:hover {
+        background: #ffffff32;
+      }
+      .roster {
+        margin: 16px 0 10px;
+      }
+      .roster button {
+        padding: 5px 10px;
+        font-size: 13px;
+      }
+      #seats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 11px;
+      }
+      .seat {
+        position: relative;
+        border: 2px solid transparent;
+        box-shadow: 0 2px 6px #123f3009;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        gap: 4px;
+        border-radius: 16px;
+        padding: 12px 10px 10px;
+        overflow: hidden;
+      }
+      .seat[aria-pressed="true"],
+      .picked {
+        border-color: var(--green);
+        background: #f5fdf9;
+        color: var(--green);
+      }
+      .seat svg {
+        width: 90px;
+        height: 84px;
+        margin: 0;
+      }
+      .seat strong {
+        font-size: 17px;
+        line-height: 1.3;
+      }
+      .seat small {
+        font-size: 12px;
+      }
+      .seat .word {
+        background: #f5f6f2;
+        border-radius: 10px;
+        padding: 9px 10px;
+        margin-top: 6px;
+        width: 100%;
+        font-size: 14px;
+        min-height: 64px;
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
+      .seat.fresh .word {
+        background: #e7f5ed;
+        color: #174f42;
+      }
+      .seat .hand {
+        position: absolute;
+        right: 7px;
+        top: 8px;
+        color: #8c550b;
+        background: #fff0ce;
+        font-size: 11px;
+        padding: 3px 7px;
+        border-radius: 12px;
+      }
+      .seat .speaking {
+        background: #14745b;
+        color: #fff;
+      }
+      .blink {
+        animation: blink 5.2s infinite;
+        transform-origin: center;
+        transform-box: fill-box;
+      }
+      @keyframes blink {
+        0%,
+        94%,
+        100% {
+          transform: scaleY(1);
+        }
+        97% {
+          transform: scaleY(0.08);
+        }
+      }
+      .fresh svg {
+        animation: hello 0.35s ease-out;
+      }
+      @keyframes hello {
+        50% {
+          transform: translateY(-4px) rotate(-3deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      .panel,
+      aside,
+      dialog {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        padding: 17px;
+      }
+      .panel {
+        margin-top: 14px;
+      }
+      #options {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin: 10px 0;
+      }
+      #options button,
+      #who {
+        font-size: 13px;
+        padding: 6px 11px;
+      }
+      button.primary {
+        background: var(--green);
+        color: white;
+        border-color: var(--green);
+        font-weight: 650;
+      }
+      button.primary:hover {
+        background: #0b5241;
+      }
+      #suggest {
+        padding: 11px 12px;
+        font-size: 15px;
+        width: 100%;
+      }
+      form {
+        display: flex;
+        gap: 8px;
+      }
+      input,
+      textarea {
+        padding: 10px 12px;
+        min-width: 0;
+        flex: 1;
+        border-radius: 10px;
+        border: 1px solid #d7e0d9;
+        background: #fafbf9;
+      }
+      #notice {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--dim);
+        overflow-wrap: anywhere;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        padding: 18px 19px;
+        gap: 13px;
+        min-width: 0;
+      }
+      #prog {
+        display: flex;
+        gap: 5px;
+        margin: 0;
+      }
+      #prog span {
+        flex: 1;
+        height: 5px;
+        background: #e7eee9;
+        border-radius: 4px;
+      }
+      #prog .pass {
+        background: #1c8263;
+      }
+      #steps {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      #steps li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 8px;
+        font-size: 14px;
+        color: #657a73;
+        border-radius: 9px;
+      }
+      #steps li.now {
+        color: var(--green);
+        background: #e7f5ed;
+        font-weight: bold;
+      }
+      #steps b {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        font-size: 12px;
+        background: #edf0ec;
+      }
+      #steps .now b,
+      #steps .done b {
+        background: #186950;
+        color: white;
+      }
+      #steps li.done {
+        color: var(--green);
+      }
+      #advice {
+        background: #fff4d9;
+        padding: 13px;
+        border-radius: 12px;
+        color: #775627;
+        font-size: 13px;
+      }
+      #advice p {
+        margin-top: 5px;
+      }
+      #log {
+        min-height: 146px;
+        flex: 1;
+        height: 0;
+        overflow: auto;
+        scrollbar-width: thin;
+      }
+      article {
+        border-bottom: 1px solid var(--line);
+        padding: 10px 0;
+        overflow-wrap: anywhere;
+      }
+      article p {
+        margin: 5px 0;
+        font-size: 14px;
+      }
+      article b {
+        font-size: 13px;
+        color: #286b57;
+      }
+      article button {
+        font-size: 12px;
+        padding: 3px 8px;
+      }
+      .subtle {
+        border: 0;
+        background: transparent;
+        padding: 4px 3px;
+        color: #46675b;
+        font-size: 13px;
+      }
+      footer {
+        padding: 14px 0 24px;
+      }
+      footer a {
+        color: var(--green);
+      }
+      dialog {
+        width: min(560px, 94%);
+        max-height: 88dvh;
+        color: inherit;
+        padding: 23px;
+        box-shadow: 0 20px 90px #153f3322;
+      }
+      dialog::backdrop {
+        background: #102a25a3;
+      }
+      dialog h2 {
+        font-size: 21px;
+      }
+      dialog p {
+        margin: 10px 0;
+      }
+      dialog textarea {
+        width: 100%;
+        min-height: 84px;
+        resize: vertical;
+        margin: 8px 0;
+      }
+      #report {
+        width: min(680px, 95%);
+      }
+      #reviewText {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 14px;
+      }
+      #reviewText h3 {
+        margin: 16px 0 5px;
+      }
+      #reviewText p {
+        background: #f4f7f3;
+        padding: 11px;
+        border-radius: 10px;
+        margin: 5px 0;
+      }
+      #courses button[data-course] {
+        text-align: left;
+        width: 100%;
+        margin-top: 12px;
+        padding: 16px;
+      }
+      #courses strong {
+        display: block;
+        font-size: 17px;
+      }
+      #courses small {
+        display: block;
+        margin-top: 4px;
+      }
+      #badge {
+        color: #126853;
+      }
+      #finish {
+        background: #193f35;
+        color: white;
+      }
+      .showcase aside,
+      .showcase footer,
+      .showcase .panel,
+      .showcase #teacherBtns {
+        display: none;
+      }
+      .showcase .grid {
+        display: block;
+      }
+      .showcase .seat .word {
+        font-size: 20px;
+      }
+      .showcase .board {
+        min-height: 285px;
+      }
+      .showcase #black {
+        font-size: 40px;
+      }
+      .showcase .seat svg {
+        height: 120px;
+        width: 130px;
+      }
+      @media (max-width: 990px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr) 285px;
+          gap: 12px;
+        }
+        .seat {
+          padding: 9px 5px;
+        }
+        .board {
+          padding-left: 17px;
+        }
+        .seat svg {
+          width: 78px;
+          height: 76px;
+        }
+        .seat .word {
+          padding: 7px;
+        }
+        aside {
+          padding: 13px;
+        }
+        .wrap {
+          width: 96%;
+        }
+      }
+      @media (max-width: 850px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        #log {
+          flex: none;
+          height: 260px;
+        }
+        .wrap {
+          width: 94%;
+        }
+        .board {
+          min-height: 180px;
+        }
+        .top {
+          margin: 15px auto;
+        }
+        .panel {
+          padding: 12px;
+        }
+        .showcase #black {
+          font-size: 28px;
+        }
+      }
+      @media (max-width: 600px) {
+        header .wrap {
+          gap: 7px;
+          min-height: 54px;
+          padding: 9px 0;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .tag {
+          display: none;
+        }
+        .mark {
+          width: 32px;
+          height: 32px;
+        }
+        header button,
+        .top button {
+          padding: 6px 9px;
+          font-size: 13px;
+        }
+        #seats {
+          grid-template-columns: 1fr 1fr;
+          gap: 7px;
+        }
+        .seat {
+          display: grid;
+          grid-template-columns: 53px 1fr;
+          gap: 0 3px;
+          padding: 6px;
+          text-align: left;
+        }
+        .seat svg,
+        .showcase .seat svg {
+          width: 52px;
+          height: 51px;
+          grid-row: span 2;
+        }
+        .seat small {
+          font-size: 11px;
+        }
+        .seat strong {
+          font-size: 14px;
+        }
+        .seat .word,
+        .showcase .seat .word {
+          grid-column: span 2;
+          font-size: 13px;
+          min-height: 48px;
+          margin-top: 4px;
+        }
+        .seat .hand {
+          top: 40px;
+          left: 5px;
+          right: auto;
+          font-size: 10px;
+          padding: 0 6px;
+        }
+        .seat {
+          padding-bottom: 7px;
+        }
+        .board,
+        .showcase .board {
+          grid-template-columns: 58% 42%;
+          min-height: 170px;
+          padding: 14px 0 18px 14px;
+        }
+        #black,
+        .showcase #black {
+          font-size: 21px;
+          margin: 8px 0;
+        }
+        #caption,
+        #phase {
+          font-size: 12px;
+        }
+        .roster {
+          margin: 11px 0 7px;
+        }
+        .roster small {
+          display: none;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        .top {
+          gap: 6px;
+        }
+        .top h1 {
+          width: 100%;
+        }
+        .top .space {
+          display: none;
+        }
+        .top #timer {
+          margin-right: auto;
+        }
+        #boardControls {
+          gap: 4px;
+          margin-top: 8px;
+        }
+        #boardControls button {
+          padding: 4px 7px;
+          font-size: 12px;
+        }
+        #teacherBtns {
+          gap: 5px;
+        }
+        .panel {
+          margin-top: 9px;
+        }
+        #options {
+          gap: 5px;
+        }
+        #options button {
+          padding: 5px 8px;
+          font-size: 12px;
+        }
+        #who {
+          max-width: 155px;
+        }
+        form button {
+          padding: 7px 9px;
+        }
+        form input {
+          font-size: 14px;
+        }
+        #mic svg {
+          margin: 0;
+        }
+        #mic span {
+          display: none;
+        }
+        header .row {
+          gap: 5px;
+        }
+        #steps li {
+          padding: 5px;
+        }
+        #steps li small {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 380px) {
+        .seat {
+          grid-template-columns: 43px 1fr;
+        }
+        .seat svg {
+          width: 43px;
+        }
+        .seat small {
+          font-size: 10px;
+        }
+        .seat strong {
+          font-size: 13px;
+        }
+        header .wrap {
+          gap: 4px;
+        }
+        .brand {
+          font-size: 16px;
+        }
+        header button {
+          padding: 6px;
+        }
+        .mark {
+          width: 28px;
+        }
+        #black {
+          font-size: 18px;
+        }
+        .top button {
+          font-size: 12px;
+          padding: 5px;
+        }
+        .top #timer {
+          font-size: 13px;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .top #timer {
+          margin-right: 0;
+        }
+        .top {
+          gap: 5px;
+        }
+        .top #teacherBtns {
+          flex: 1;
+          justify-content: flex-end;
+        }
+        .top button {
+          padding: 6px 7px;
+          font-size: 12px;
+        }
+        .seat .hand {
+          top: 37px;
+          left: 4px;
+          line-height: 1.3;
+        }
+        .seat .word {
+          margin-top: 7px;
+        }
+      }
+      #play.playing {
+        border-color: #ba651d;
+        color: #9a4b12;
+        background: #fff1cf;
+      }
+      .seat .word {
+        color: #536760;
+      }
+      .seat.fresh {
+        box-shadow: 0 2px 8px #194d3414;
+      }
+      #teaching {
+        color: var(--dim);
+        font-size: 13px;
+        padding: 5px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <svg class="mark" viewBox="0 0 44 44">
+          <rect width="44" height="44" rx="14" fill="#156951" />
+          <path d="M10 12q7-1 12 4 5-5 12-4v18q-6-1-12 3-5-4-12-3z" fill="#fff9df" />
+          <path d="M22 17v16" stroke="#146850" stroke-width="2" />
+          <path d="M29 4l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#f4bc57" />
+        </svg>
+        <span class="brand">知语教室</span><span class="tag">微格教学 · 规则演示</span
+        ><span class="space"></span> <button id="switch">换课</button
+        ><button id="sound" aria-pressed="false">朗读关</button><button id="project">投屏视图</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row top">
+        <h1 id="title"></h1>
+        <span class="space"></span><span id="timer">00:00</span><button id="pause">暂停</button>
+        <div id="teacherBtns" class="row">
+          <button id="play">自动示范</button><button id="new">重新试讲</button
+          ><button id="finish">下课复盘</button>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <div class="board">
+            <div>
+              <div id="phase"></div>
+              <div id="black"></div>
+              <div id="caption"></div>
+              <div id="boardControls"></div>
+            </div>
+            <div id="art"></div>
+          </div>
+          <div class="row roster">
+            <h2>我的学生</h2>
+            <small>点头像提问</small><span class="space"></span><button id="all">全班</button
+            ><button id="rotate">举手轮答</button>
+          </div>
+          <div id="seats" aria-live="polite"></div>
+          <div class="panel">
+            <div class="row">
+              <h2 id="address">向全班提问</h2>
+              <span class="space"></span><small id="turn"></small
+              ><button class="subtle" id="undo">撤回一轮</button>
+            </div>
+            <div id="teaching"></div>
+            <div id="options"></div>
+            <form>
+              <button id="mic" type="button" aria-label="语音输入">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="2" width="6" height="13" rx="3" />
+                  <path d="M5 10a7 7 0 0 0 14 0M12 18v4m-4 0h8" /></svg
+                ><span>语音</span></button
+              ><input
+                id="question"
+                placeholder="或输入教师的话…"
+                aria-label="教师发言"
+                maxlength="220"
+                required
+              /><button class="primary">发言</button>
+            </form>
+            <p id="notice" role="status"></p>
+          </div>
+        </div>
+        <aside>
+          <div class="row">
+            <h2>试讲进度</h2>
+            <span class="space"></span><small id="count"></small>
+          </div>
+          <div id="prog"></div>
+          <ol id="steps"></ol>
+          <div id="advice">
+            <b>指导提示</b>
+            <p id="tip"></p>
+          </div>
+          <button class="primary" id="suggest"></button>
+          <div class="row">
+            <h2>课堂记录</h2>
+            <span class="space"></span><button id="records" class="subtle">查看全部 ↗</button>
+          </div>
+          <div id="log"></div>
+        </aside>
+      </div>
+      <footer>
+        试讲版 0.5 · 预设课堂反应 · <span id="storage"></span>
+        <a id="lab" hidden href="/index.html">自由课堂与历史记录 ↗</a>
+      </footer>
+    </main>
+    <dialog id="courses">
+      <div class="row">
+        <h2>选择试讲课题</h2>
+        <span class="space"></span><button data-close>返回</button>
+      </div>
+      <p class="dim">每课建议 10 分钟，分别保存进度。可随时切换。</p>
+      <button data-course="0">
+        <strong>01　小兔子能逃出去吗？</strong><small>跑得掉 / 跑不掉　·　用院门开关解释可能性</small></button
+      ><button data-course="1">
+        <strong>02　书架上的书</strong><small>拿得到 / 拿不到　·　区分能力和已经完成的动作</small>
+      </button>
+    </dialog>
+    <dialog id="timeline">
+      <div class="row">
+        <h2>课堂记录</h2>
+        <span class="space"></span><button data-close>返回</button>
+      </div>
+      <p class="dim">选择一轮，从发言前重讲。原片段保留在复盘的重讲对照中。</p>
+      <div id="full"></div>
+    </dialog>
+    <dialog id="report">
+      <div class="row">
+        <h2>试讲复盘</h2>
+        <span class="space"></span><button data-close>返回课堂</button>
+      </div>
+      <div id="reviewText"></div>
+      <label for="reflect"><b>下一次，我会怎么教？</b></label
+      ><textarea
+        id="reflect"
+        maxlength="1500"
+        placeholder="例如，先让 Jack 说说他理解的“掉”是什么意思。"
+      ></textarea>
+      <div class="row">
+        <button class="primary" id="download">导出复盘 MD</button><button id="again">再试一遍</button>
+      </div>
+    </dialog>
+    <dialog id="paused">
+      <h2>已暂停试讲</h2>
+      <p>时间和课堂进度已保留。</p>
+      <button class="primary" data-close>继续上课</button>
+    </dialog>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const people = [
+        ["Jack", "美国", 2, "#fae4bb", "#ffdbba", "#744632", "#357969"],
+        ["Somchai", "泰国", 1, "#dbeee1", "#ce916a", "#272827", "#d79034"],
+        ["Yuki", "日本", 3, "#fae3e2", "#ffddc2", "#342f34", "#be6563"],
+        ["Maria", "西班牙", 5, "#e1e5fa", "#e7ad86", "#623c31", "#5968a9"],
+      ];
+      function portrait([n, c, v, b, s, h, t], i) {
+        return (
+          '<svg viewBox="0 0 90 90" aria-hidden="true"><clipPath id="p' +
+          i +
+          '"><circle cx="45" cy="45" r="45"/></clipPath><g clip-path="url(#p' +
+          i +
+          ')"><path fill="' +
+          b +
+          '" d="M0 0h90v90H0z"/><rect x="16" y="10" width="58" height="' +
+          (i > 1 ? 70 : 45) +
+          '" rx="25" fill="' +
+          h +
+          '"/><path fill="' +
+          t +
+          '" d="M9 95Q13 68 45 68T81 95"/><path fill="' +
+          s +
+          '" d="M37 58h16v13q-8 12-16 0z"/><rect x="17" y="41" width="56" height="12" rx="6" fill="' +
+          s +
+          '"/><rect x="22" y="17" width="46" height="49" rx="21" fill="' +
+          s +
+          '"/><path fill="' +
+          h +
+          '" d="' +
+          [
+            "M18 39Q11 7 37 10Q51 0 68 17L70 37L57 25Q38 39 18 39",
+            "M19 38Q11 11 42 8T71 41L59 28L49 34L48 27L33 36L34 29Z",
+            "M18 40Q13 7 44 8T72 41L57 35L55 26L52 35H23Z",
+            "M18 46Q6 14 36 11Q70 0 73 35L68 48Q55 43 48 24Q42 37 18 46",
+          ][i] +
+          '"/><path class="blink" d="M35 43v3m20-3v3M40 54q5 5 10 0" stroke="#392f2a" stroke-width="2.7" fill="none" stroke-linecap="round"/>' +
+          (i === 0
+            ? '<path d="M43 44a8 8 0 1 1-16 0a8 8 0 1 1 16 0m0 0h4m0 0a8 8 0 1 1 16 0a8 8 0 1 1-16 0" fill="none" stroke="#333" stroke-width="1.6"/>'
+            : "") +
+          "</g></svg>"
+        );
+      }
+      // All diagrams describe a precise visible condition. Changing a diagram is not an answer.
+      function picture(b, view) {
+        const open = view === "positive",
+          plain = view === "intro",
+          transfer = view === "transfer";
+        const bunny = `<g stroke="#713e2d" stroke-width="2.5" stroke-linejoin="round">
+ <path fill="#fff9ea" d="M88 102C42 18 94 6 108 86C116 9 158 20 130 98Q164 125 140 145Q154 168 146 184H82Q74 168 89 144Q57 128 88 102Z"/>
+ <path stroke="#f7b098" stroke-width="8" stroke-linecap="round" d="M86 57L97 84M129 54L121 83"/>
+ <ellipse cx="86" cy="183" rx="19" ry="8" fill="#fff9ea"/><ellipse cx="139" cy="183" rx="20" ry="8" fill="#fff9ea"/>
+ <path fill="#e38e50" d="M86 146Q114 155 140 145L149 161L124 155Q105 164 82 155Z"/>
+ <path d="M99 118v5m29-5v5" stroke-width="5" stroke-linecap="round"/>
+ <path d="M111 127h6l-3 3z" fill="#713e2d"/><path fill="none" d="M107 132q3 5 7-1 4 6 8 1"/>
+ <path stroke="#efb79d" stroke-width="5" stroke-linecap="round" d="M88 128h5m40 0h5"/></g>`;
+        const yard = `<g stroke="#ffe2a0" stroke-linejoin="round" stroke-width="3" fill="none">
+ <path d="M169 184V55h110v129M161 55h126l-12-12H173zM160 107h-20m151 0h27M160 155h-17m148 0h27"/>
+ <path d="M181 183V67h86v116" stroke="#9ac3a6"/>
+ ${open ? '<path d="M266 66l47 19v97h-47z" fill="#52856b"/><path d="M189 137l47-24m-20-7 20 7-8 21" stroke-dasharray="5 4" stroke-linecap="round"/>' : '<path d="M181 182V68h87v114z" fill="#45765e"/><path d="M202 68v113m22 0V68m22 0v113" stroke="#8bae8e"/><rect x="208" y="113" width="33" height="27" rx="5" fill="#f7c474"/><path d="M215 113v-7a9 9 0 0 1 18 0v7m-9 10v8" stroke="#704a30" stroke-linecap="round"/>'}</g>`;
+        const shelf = `<g fill="#b37a4f" stroke="#ffe2a0" stroke-width="2">
+ <rect x="159" y="32" width="141" height="157" rx="5" fill="#184835"/>
+ <path d="M159 83h141v7H159zm0 54h141v7H159z"/>
+ <g transform="translate(0,${open ? 54 : 0})"><rect x="174" y="41" width="21" height="42" fill="#e97854"/><path d="M178 49h13M178 75h13"/></g>
+ <path d="M251 46h15v37h-15zm21 4h16v33h-16zm-57 49h20v38h-20z" fill="#8bb89b"/>
+ <path d="M243 104l14-3 8 32-14 4z" fill="#efb964"/></g>
+ <g stroke="#693e2d" stroke-width="2.5" fill="#ffc791"><path d="M84 181v-40q14-27 39-14l30-30q12-6 9 8l-27 41v35" fill="#eda95f"/><circle cx="100" cy="96" r="32"/><path fill="#4e3427" d="M68 112q-21-60 35-56 33 1 36 30l-25-10q-5 16-26 17l-3 20z"/><circle cx="117" cy="97" r="2"/><path d="M118 111l7-1"/></g>`;
+        const box = `<g stroke="#ffdda2" stroke-width="3" stroke-linejoin="round"><path fill="#c8884d" d="M120 79h123v104H120z"/><path fill="#966036" d="M243 79l47-26v103l-47 27z"/><path fill="#eac48c" d="M120 79l47-26h123l-47 26z"/><path d="M179 80l43-26" stroke-width="18"/><path d="M179 81v32" stroke-width="18"/><path d="M55 116h43m-12-12 12 12-12 12" fill="none"/></g>`;
+        const sign =
+          '<g stroke="#f6d48a" stroke-width="4"><path d="M195 180v-50M157 182h75"/><rect x="104" y="45" width="181" height="88" rx="8" fill="#fdf1d1"/></g><text x="195" y="94" text-anchor="middle" font-size="9" fill="#464e42">下一站　图书馆</text>';
+        return `<svg viewBox="0 0 340 224" role="img" aria-label="${sceneLabel(view)}"><ellipse cx="177" cy="188" rx="154" ry="12" fill="#112c26" opacity=".38"/>
+ <g stroke="#ffe2a0" stroke-linecap="round" stroke-width="3"><path d="M44 55h15M51 48v15m248-47v14m-7-7h14M39 139l-13-3m17-7-8-9"/><path d="M22 186h298" opacity=".5"/></g>
+ ${transfer ? (b ? sign : box) : b ? shelf : (plain ? '<path d="M151 173Q261 183 239 85M222 104l17-19 20 15" stroke="#ffdfa1" stroke-width="4" fill="none" stroke-dasharray="6 6"/><text x="216" y="72" font-size="60" fill="#ffdfa1">?</text>' : yard) + bunny}</svg>`;
+      }
+      const lessons = [
+        {
+          title: "小兔子能逃出去吗？",
+          target: "跑得掉 / 跑不掉",
+          phrase: "你以为你还能跑得掉吗？",
+          clue: "“掉”",
+          noun: "门",
+          pos: "门开着，兔子能出去吗？",
+          neg: "门锁了，兔子还能出去吗？",
+          show: "兔子还没跑。它能跑出去，叫“跑得掉”。",
+          problem: "小熊一个人搬不动箱子。",
+          newWord: "搬",
+          check: "箱子太重，小熊一个人能拿起来吗？换个说法。",
+          explain: "把箱子从这里拿到那里，这个动作叫“搬”。",
+          repeat: "跟我说，兔子跑不掉。",
+          caption: [
+            "先听故事里的一句话。",
+            "兔子还在院里，唯一的出口打开了。",
+            "兔子还在院里，唯一的出口锁住了。",
+            "小熊一个人抬不起这个大箱子。",
+          ],
+        },
+        {
+          title: "书架上的书",
+          target: "拿得到 / 拿不到",
+          phrase: "这本书这么高，他拿得到吗？",
+          clue: "“到”",
+          noun: "书",
+          pos: "红书在低处，他能拿到吗？",
+          neg: "红书放到最上层，他还能拿到吗？",
+          show: "书还在架子上。手能碰到，能取到，叫“拿得到”。",
+          problem: "他看不清站牌上的字。",
+          newWord: "清",
+          check: "远处的字太小了，他能认出字吗？换个说法。",
+          explain: "能把字一个个认出来，就是看得清。",
+          repeat: "跟我说，他拿不到红书。",
+          caption: [
+            "看着书架，听老师的问题。",
+            "红书在低层，伸手就够得着。",
+            "红书在最高层，伸手也够不着。",
+            "站牌很远，字很小。",
+          ],
+        },
+      ];
+      const acts = [
+        "首听",
+        "追问词义",
+        "讲术语",
+        "展示正例",
+        "展示反例",
+        "换个说法",
+        "换题检查",
+        "解释生词",
+        "情境示范",
+        "带读",
+      ];
+      const maps = ["intro", "positive", "negative", "transfer"];
+      const steps = ["首听与反应", "定位误解", "对比两种情境", "撤掉提示再问", "换题检查"];
+      const tips = [
+        "先向全班说出原句，留意谁只听懂了一部分。",
+        "问 Jack 听到了什么，先别告诉他答案。",
+        "向同一名学生展示两个条件。给他机会改口。",
+        "让看过两种情境的学生自己说，不带读。",
+        "换一个例子。先检查生词，再让学生试说。",
+      ];
+      const empty = () => ({
+        events: [],
+        comparisons: [],
+        note: "",
+        ms: 0,
+        ended: false,
+        focus: -1,
+        view: "intro",
+      });
+      let course = 0,
+        books = [empty(), empty()],
+        lesson,
+        book,
+        voice = false,
+        rec = null,
+        clock = null,
+        storage = true;
+      const key = "zhiyu.demo.05";
+      try {
+        const value = JSON.parse(localStorage.getItem(key));
+        if (
+          value &&
+          value.books?.length === 2 &&
+          value.books.every((b) => Array.isArray(b.events)) &&
+          [0, 1].includes(value.course)
+        ) {
+          books = value.books;
+          course = value.course;
+        }
+      } catch {
+        storage = false;
+      }
+      function select(n) {
+        course = n;
+        lesson = lessons[n];
+        book = books[n];
+        clock = null;
+      }
+      select(course);
+      function save() {
+        try {
+          localStorage.setItem(key, JSON.stringify({ books, course }));
+          storage = true;
+        } catch {
+          storage = false;
+        }
+        $("storage").textContent = storage
+          ? "本机自动保存 · 刷新后保留两课进度"
+          : "本页临时保存 · 离开前请导出";
+      }
+      const format = (ms) =>
+        [Math.floor(ms / 60000), Math.floor(ms / 1000) % 60].map((n) => String(n).padStart(2, "0")).join(":");
+      function tick() {
+        if (clock !== null) {
+          const now = performance.now();
+          book.ms += now - clock;
+          clock = now;
+        }
+        $("timer").textContent = format(book.ms);
+      }
+      function freeze() {
+        stopAuto();
+        tick();
+        clock = null;
+        stop();
+        save();
+      }
+      function start() {
+        if (
+          !book.ended &&
+          book.events.length &&
+          clock === null &&
+          !document.hidden &&
+          !document.querySelector("dialog[open]")
+        )
+          clock = performance.now();
+      }
+      setInterval(tick, 500);
+      document.addEventListener("visibilitychange", () => (document.hidden ? freeze() : start()));
+      window.addEventListener("pagehide", freeze);
+      function modal(id) {
+        stopAuto();
+        freeze();
+        $(id).showModal();
+        $(id).scrollTop = 0;
+      }
+      for (const d of document.querySelectorAll("dialog")) {
+        d.querySelectorAll("[data-close]").forEach((el) => (el.onclick = () => d.close()));
+        d.onclose = start;
+      }
+      function sceneLabel(v) {
+        return lesson.caption[maps.indexOf(v)];
+      }
+      function promptFor(a) {
+        return [
+          lesson.phrase,
+          "你刚才听到哪些词？你觉得" + lesson.clue + "是什么意思？",
+          "这是可能补语，表示实现的可能性。",
+          lesson.pos,
+          lesson.neg,
+          "看图，用“" + (course ? "拿" : "跑") + "”换个说法，可以吗？",
+          lesson.check,
+          lesson.explain,
+          lesson.show,
+          lesson.repeat,
+        ][a];
+      }
+      function past(i) {
+        return book.events.filter((r) => r.ids.includes(i));
+      }
+      function met(i, a) {
+        return past(i).some((r) => r.a === a);
+      }
+      function both(i) {
+        return met(i, 3) && met(i, 4);
+      }
+      function classify(q) {
+        const same = acts.findIndex((_, i) => promptFor(i) === q);
+        if (same >= 0) return same;
+        if (/跟我|跟读|重复一遍/.test(q)) return 9;
+        if (/听到|听见|什么词|什么意思|怎么理解|哪个词|听懂/.test(q)) return 1;
+
+        if (/补语|语法|结构助词/.test(q)) return 2;
+        if (course ? /字|看清|站牌/.test(q) : /搬|箱子|太重/.test(q))
+          return /意思是|就是|叫做|这个动作/.test(q) ? 7 : 6;
+        if (/换个说法|自己说|试着说|造句/.test(q)) return 5;
+        if (course ? /最高|高处|顶层|上层/.test(q) : /锁|关上|关着|门关/.test(q)) return 4;
+        if (course ? /低|下层/.test(q) : /打开|开着|门开/.test(q)) return 3;
+        if (/叫作|叫做|说成|叫“/.test(q)) return 8;
+        if (course ? /拿得到|拿不到/.test(q) : /跑得掉|跑不掉/.test(q)) return 0;
+        return -1;
+      }
+      function respond(i, a, v) {
+        if (a === 1 && met(i, 8) && i === 2)
+          return course ? "书还在架子上，他可以拿，但是没拿。" : "兔子能出去，还没有跑出去。";
+        if (a === 0 && both(i) && met(i, 5))
+          return course ? "他够得到吗？不是问他去哪里，对吗？" : "是在问能不能跑出去，不是摔倒，对吗？";
+        const b = course === 1,
+          yes = v === "positive",
+          answer = lesson.target.split(" / ")[yes ? 0 : 1];
+        const lines = [
+          b
+            ? ["老师，“到”是到哪里？", "书……太高了？", "他已经拿到书了吗？", "可以踩着凳子拿吗？"]
+            : ["老师，他摔倒了吗？", "（看向旁边的同学）", "他已经跑出去了吗？", "这是在追谁呀？"],
+          b
+            ? [
+                "我知道“到学校”，这里是到书架吗？",
+                "书。",
+                "我听到了“拿到”。已经拿了吗？",
+                "我想知道他能不能借助工具。",
+              ]
+            : [
+                "我听到“跑”和“掉”。是掉下来吗？",
+                "我听到“跑”。",
+                "我听成“跑掉了”。",
+                "我在想，“你以为”是在反问吗？",
+              ],
+          ["补语？老师，能举个例子吗？", "（摇摇头）", "“能”和“已经”有什么不同？", "能用两幅图对比一下吗？"],
+          b
+            ? ["红书低了，可以！", "能。", "他可以拿，但还没拿。", "在下面，他伸手就够到了。"]
+            : ["能出去！", "能。", "能出去，还没跑。", "门开着，应该可以。"],
+          b
+            ? ["太高了，他不行。", "（指着最上层）太高。", "这次他够不着。", "不借凳子就不行。"]
+            : ["不能，门锁了！", "不能。", "它还在院子里。", "只有一个出口，现在出不去了。"],
+          null,
+          null,
+          b
+            ? ["哦，字都认识。", "字，看清。", "我知道“清”的意思了。", "那离得近一点也许就行。"]
+            : ["哦，从这里拿到那里！", "搬，拿东西。", "原来是移动箱子。", "可以试试两个人一起。"],
+          b
+            ? ["哦，书还没拿下来。", "我跟你说，拿得到。", "能拿和拿了不一样。", "我再试一遍。"]
+            : ["哦，没有摔倒！", "跑得掉。", "原来还没有跑。", "我懂了，门开着就有可能。"],
+        ];
+        if (a === 5) {
+          if (!both(i) && i !== 3) return "老师，能再看一下另一张图吗？";
+          return [
+            answer + "！",
+            yes ? "能……" + answer + "？" : "不能……" + answer + "？",
+            answer + "，对吗？",
+            (b ? "他" : "它") + answer + "。",
+          ][i];
+        }
+        if (a === 6) {
+          if (!met(i, 7) && i < 2) return "老师，“" + lesson.newWord + "”是什么意思？";
+          if (!both(i) && i < 2) return b ? "字小，看不到。" : "箱子很重，不能拿。";
+          return [
+            b ? "看不清？" : "搬不动？",
+            b ? "看……不清。" : "搬……不动。",
+            lesson.problem,
+            lesson.problem + (b ? "走近一点试试。" : "找人帮忙吧。"),
+          ][i];
+        }
+        if (a === 9) return lesson.repeat.split("，")[1];
+        return lines[a][i];
+      }
+      function progress() {
+        const has = (a) => book.events.some((r) => r.ids.length && r.a === a);
+        const tested = people.map((_, i) => past(i).some((r) => r.a === 5 && r.independent.includes(i)));
+        const passed = [
+          has(0),
+          has(1),
+          people.some((_, i) => both(i)),
+          tested.some(Boolean),
+          people.some((_, i) => past(i).some((r) => r.a === 6 && r.independent.includes(i) && tested[i])),
+        ];
+        const idx = passed.indexOf(false);
+        return { passed, idx: idx < 0 ? 5 : idx, tested };
+      }
+      function suggest() {
+        const { idx, tested } = progress();
+        let i = people.findIndex((_, i) => both(i));
+        if (i < 0) i = people.findIndex((_, i) => met(i, 3) || met(i, 4));
+        if (i < 0) i = 0;
+        if (idx === 0) return [0, -1];
+        if (idx === 1) return [1, 0];
+        if (idx === 2) return [met(i, 3) ? 4 : 3, -1];
+        if (idx === 3) {
+          if (both(2) && !met(2, 8)) return [8, 2];
+          if (both(1) && !met(1, 5) && ["positive", "negative"].includes(book.view)) {
+            if ([5, 8, 9].includes(book.events.at(-1)?.a)) return [book.view === "positive" ? 4 : 3, 1];
+            return [5, 1];
+          }
+
+          if (!["positive", "negative"].includes(book.view) || [5, 8, 9].includes(book.events.at(-1)?.a))
+            return [book.view === "negative" ? 3 : 4, i];
+          return [5, i];
+        }
+        if (idx === 4) {
+          i = tested.indexOf(true);
+          if (i === 1 && both(0) && !tested[0]) {
+            if (book.events.at(-1)?.a === 5) return [book.view === "negative" ? 3 : 4, 0];
+            if (!["positive", "negative"].includes(book.view) || [8, 9].includes(book.events.at(-1)?.a))
+              return [4, 0];
+            return [5, 0];
+          }
+          if (tested[0]) i = 0;
+          return [i < 2 && met(i, 6) && !met(i, 7) ? 7 : 6, i];
+        }
+        return [null, -1];
+      }
+      let auto = null;
+      function stopAuto() {
+        clearInterval(auto);
+        auto = null;
+        $("play").textContent = "自动示范";
+        $("play").classList.remove("playing");
+      }
+      function autoTurn() {
+        const [a, i] = suggest();
+        if (a === null || book.ended) {
+          stopAuto();
+          return;
+        }
+        ask(a, undefined, i);
+        if (progress().idx === 5) {
+          stopAuto();
+          notice("示范结束。点击“下课复盘”查看教学证据，或继续自由试讲。");
+        }
+      }
+      $("play").onclick = () => {
+        if (auto) {
+          stopAuto();
+          stop();
+          return;
+        }
+        if (rec || book.ended) return;
+        $("play").classList.add("playing");
+        auto = setInterval(() => {
+          if (!voice || !window.speechSynthesis?.speaking) autoTurn();
+        }, 3200);
+        autoTurn();
+      };
+      document.addEventListener(
+        "click",
+        (e) => {
+          if (auto && !$("play").contains(e.target)) stopAuto();
+        },
+        true,
+      );
+      document.addEventListener("keydown", stopAuto);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stopAuto();
+      });
+      function stop() {
+        window.speechSynthesis?.cancel();
+      }
+      function speak(texts) {
+        stop();
+        if (!window.speechSynthesis) {
+          notice("浏览器不支持朗读，仍可用文字试讲。");
+          return;
+        }
+        texts.forEach((t, i) => {
+          if (/^（.*）$/.test(t)) return;
+          const u = new SpeechSynthesisUtterance(t.replace(/（.*?）/g, ""));
+          u.lang = "zh-CN";
+          u.rate = 0.92;
+          u.pitch = 1 + i * 0.04;
+          u.onerror = (e) => {
+            if (!["interrupted", "canceled"].includes(e.error)) notice("朗读不可用，请检查中文语音包。");
+          };
+          speechSynthesis.speak(u);
+        });
+      }
+      function notice(t) {
+        $("notice").textContent = t;
+      }
+      function show(v) {
+        book.view = v;
+        render();
+        save();
+        notice("已切换图示。用“自己说”请学生作答。");
+      }
+      function ask(a, q = promptFor(a), focus = book.focus) {
+        if (rec || book.ended) return;
+        if (a < 0) {
+          notice("暂时无法识别这句话，请选上方教学动作。没有记录为学生未听懂。");
+          return;
+        }
+        if (a === 5 && !["positive", "negative"].includes(book.view)) {
+          notice("请先展示一张正例或反例图。");
+          return;
+        }
+        tick();
+        stop();
+        const ready = [0, 3, 2]
+          .filter((i) => i !== 2 || book.events.length % 2 === 1)
+          .sort((i, j) => past(i).length - past(j).length);
+        const ids = focus === -1 ? [0, 1, 2, 3] : focus === -2 ? [ready[0]] : [focus];
+        let v =
+          {
+            0: "intro",
+            3: "positive",
+            4: "negative",
+            6: "transfer",
+            7: "transfer",
+            8: "positive",
+            9: "negative",
+          }[a] || book.view;
+        const prompted =
+          lesson.target.split(" / ").some((t) => q.includes(t)) || /跟读|跟我|搬不动|看不清/.test(q);
+        const independent = ids.filter((i) => {
+          if (prompted || !both(i)) return false;
+          if (a === 5) {
+            const last = book.events.at(-1);
+            const example = lesson.target.split(" / ")[v === "positive" ? 0 : 1];
+            return ![8, 9].includes(last?.a) && !last?.lines.some((line) => line.includes(example));
+          }
+          if (a === 6)
+            return (i > 1 || met(i, 7)) && past(i).some((e) => e.a === 5 && e.independent.includes(i));
+          return false;
+        });
+        const lines = ids.map((i) =>
+          a === 9
+            ? q.replace(/^.*?(跟我说|跟读|跟我念|跟我)[，,:： ]*/, "") || "请再说一遍。"
+            : respond(i, a, v),
+        );
+        book.events.push({
+          a,
+          q,
+          focus,
+          ids,
+          lines,
+          v,
+          independent,
+          ms: book.ms,
+          hands: focus === -2 ? ready.slice(1) : [],
+        });
+        book.focus = focus;
+        book.view = v;
+        $("question").value = "";
+        render();
+        start();
+        save();
+        notice(ids.map((i, n) => people[i][0] + "：" + lines[n]).join("　"));
+        if (voice) speak([q, ...lines]);
+      }
+      function btn(text, click, cls = "") {
+        const el = document.createElement("button");
+        el.textContent = text;
+        el.className = cls;
+        el.onclick = click;
+        return el;
+      }
+      function drawBoard() {
+        const v = book.view;
+        $("art").innerHTML = picture(course, v);
+        $("phase").textContent =
+          ["01　首听故事", "02　正例图", "03　反例图", "04　新情境"][maps.indexOf(v)] + "　 /　可能补语";
+        const sentence = [lesson.phrase, lesson.pos, lesson.neg, lesson.check][maps.indexOf(v)];
+        $("black").innerHTML = sentence.replace(
+          /(跑得掉|拿得到|门开着|门锁了|低处|最上层|箱子太重|字太小了)/g,
+          "<em>$1</em>",
+        );
+        $("caption").textContent = sceneLabel(v);
+        const names = course ? ["原句", "低层", "高层", "站牌"] : ["原句", "开门", "锁门", "箱子"];
+        $("boardControls").replaceChildren(
+          ...maps.map((m, i) => {
+            const b = btn(names[i], () => show(m));
+            b.setAttribute("aria-pressed", m === v);
+            if (m === v) b.style.background = "#ffffff35";
+            return b;
+          }),
+          btn("▷ 听句子", () => speak([sentence])),
+        );
+      }
+      function renderSeats() {
+        const last = book.events.at(-1);
+        $("seats").replaceChildren(
+          ...people.map((p, i) => {
+            const b = btn("", () => focusOn(i), "seat"),
+              r = past(i).at(-1);
+            const fresh = last && last === r;
+            b.setAttribute("aria-pressed", book.focus === i);
+            b.innerHTML =
+              portrait(p, i) +
+              "<strong>" +
+              p[0] +
+              "</strong><small>" +
+              p[1] +
+              " · HSK " +
+              p[2] +
+              '</small><div class="word"></div>';
+            if (fresh) b.classList.add("fresh");
+            b.querySelector(".word").textContent = r ? r.lines[r.ids.indexOf(i)] : "等待老师提问";
+            const raised = last?.hands.includes(i);
+            if (raised || fresh || book.focus === i)
+              b.insertAdjacentHTML(
+                "beforeend",
+                '<span class="hand ' +
+                  (fresh || book.focus === i ? "speaking" : "") +
+                  '">' +
+                  (book.focus === i ? "点名" : raised ? "举手" : "本轮") +
+                  "</span>",
+              );
+            return b;
+          }),
+        );
+        $("address").textContent =
+          book.focus === -1
+            ? "向全班提问"
+            : book.focus === -2
+              ? "请举手的学生回答"
+              : "向 " + people[book.focus][0] + " 提问";
+        $("all").classList.toggle("picked", book.focus === -1);
+        $("rotate").classList.toggle("picked", book.focus === -2);
+      }
+      function focusOn(i) {
+        if (rec || book.ended) return;
+        book.focus = i;
+        renderSeats();
+        save();
+        notice("已选择提问对象。点击教学动作，或输入自己的问句。");
+      }
+      function describe(r) {
+        return r.ids.map((i, n) => people[i][0] + "：" + r.lines[n]).join("\n");
+      }
+      function entry(r, j, full = false) {
+        const el = document.createElement("article"),
+          head = document.createElement("div");
+        head.className = "row";
+        const b = document.createElement("b");
+        b.textContent = format(r.ms) + "　" + acts[r.a];
+        head.append(b);
+        const p = document.createElement("p");
+        p.textContent = "老师：" + r.q;
+        const resp = document.createElement("small");
+        resp.textContent = describe(r);
+        resp.style.whiteSpace = "pre-line";
+        if (full) {
+          const space = document.createElement("span");
+          space.className = "space";
+          head.append(
+            space,
+            btn("从这里重讲", () => rewind(j)),
+          );
+        }
+        el.append(head, p, resp);
+        return el;
+      }
+      function render() {
+        $("title").textContent = (course ? "02" : "01") + "　" + lesson.title;
+        $("turn").textContent = "共 " + book.events.length + " 轮";
+        $("undo").disabled = !book.events.length || book.ended;
+        $("pause").disabled = !book.events.length || book.ended;
+        $("finish").textContent = book.ended ? "查看复盘" : "下课复盘";
+        $("finish").disabled = !book.events.length;
+        $("records").disabled = !book.events.length;
+        drawBoard();
+        renderSeats();
+        const { passed, idx } = progress();
+        $("count").textContent = passed.filter(Boolean).length + " / 5";
+        $("prog").replaceChildren(
+          ...passed.map((ok) => {
+            const el = document.createElement("span");
+            if (ok) el.className = "pass";
+            return el;
+          }),
+        );
+        $("steps").replaceChildren(
+          ...steps.map((s, i) => {
+            const el = document.createElement("li");
+            el.className = passed[i] ? "done" : i === idx ? "now" : "";
+            el.innerHTML =
+              "<b>" +
+              (passed[i] ? "✓" : i + 1) +
+              "</b>" +
+              s +
+              '<span class="space"></span><small>' +
+              i * 2 +
+              "–" +
+              (i + 1) * 2 +
+              " 分钟</small>";
+            return el;
+          }),
+        );
+        const [a, i] = suggest();
+        $("teaching").textContent = book.ended
+          ? "本次试讲已结束。"
+          : a === null
+            ? "五个环节已完成。可继续练习或下课复盘。"
+            : "建议提问 · " + promptFor(a);
+        $("tip").textContent = book.ended
+          ? "本次试讲已结束。可查看记录，选择一轮开始重讲。"
+          : {
+              8: "Yuki 混淆了“能够”和“已经”。用还没发生的动作举个例子。",
+              7: "先接住学生关于生词的疑问，解释之后再回到新题。",
+              5: "请看过两种情境的学生自己组织句子。若刚带读过，先换图提问。",
+            }[a] ||
+            tips[idx] ||
+            "已走完五个环节。可以邀请另一名学生回答，或下课复盘。";
+        $("suggest").textContent = book.ended
+          ? "查看复盘"
+          : a === null
+            ? "下课并复盘 →"
+            : (i < 0 ? "全班" : people[i][0]) + " · " + acts[a] + " →";
+        $("suggest").onclick = () => (book.ended || a === null ? finish() : ask(a, undefined, i));
+        $("play").disabled = book.ended || idx === 5;
+        $("play").textContent = auto ? "停止示范" : "自动示范";
+        $("options").replaceChildren(
+          ...[0, 1, 3, 4, 5, 6, 7, 2, 8, 9].map((n) => {
+            const label = [
+              book.events.length ? "重听原句" : "开始首问",
+              "追问词义",
+              "解释术语",
+              course ? "低层提问" : "开门提问",
+              course ? "高层提问" : "锁门提问",
+              "自己说",
+              "换题检查",
+              "解释生词",
+              "情境示范",
+              "跟读",
+            ][n];
+            const b = btn(label, () => ask(n), n === a ? "primary" : "");
+            b.title = promptFor(n);
+            return b;
+          }),
+        );
+        for (const el of document.querySelectorAll(".panel button,.panel input,#seats button,#all,#rotate"))
+          if (el.id !== "undo") el.disabled = book.ended;
+        $("log").replaceChildren(...book.events.map((r, j) => entry(r, j)));
+        $("log").scrollTop = $("log").scrollHeight;
+        if (!book.events.length)
+          $("log").innerHTML = '<p class="dim">点“开始首问”，看看四名学生听到了什么。</p>';
+        notice(
+          book.ended
+            ? "本节课已结束。可从课堂记录选择一轮重讲。"
+            : "预设反应 · 绿色按钮为推荐动作。点黑板按钮只换图，不发问。",
+        );
+        tick();
+      }
+      function rewind(j) {
+        if (rec) return;
+        const old = book.events.splice(j);
+        if (!old.length) return;
+        book.comparisons.push({ at: j, old });
+        book.view = book.events.at(-1)?.v || "intro";
+        book.focus = old[0].focus;
+        book.ended = false;
+        $("timeline").close();
+        stop();
+        render();
+        save();
+        start();
+        notice("已回到第 " + (j + 1) + " 轮之前。换个教法，复盘时可对照原话。");
+      }
+      function sections() {
+        const rows = book.events,
+          { passed } = progress();
+        const names = people
+          .map(
+            (p, i) =>
+              p[0] +
+              "　" +
+              past(i).length +
+              " 次回应，其中单独点名 " +
+              past(i).filter((r) => r.focus === i).length +
+              " 次",
+          )
+          .join("\n");
+        const evidence = [0, 1, 3, 5, 6]
+          .map((a, i) => {
+            const index = rows.findIndex((r) =>
+              i === 2
+                ? [3, 4].includes(r.a) && r.ids.some(both)
+                : r.a === a && (i < 3 || r.independent.length),
+            );
+            const r = rows[index];
+            let info = "本次未观察到";
+            if (r) {
+              const id = i === 2 ? r.ids.find(both) : (r.independent[0] ?? r.ids[0]);
+              info =
+                "第 " + (index + 1) + " 轮 · " + people[id][0] + "：「" + r.lines[r.ids.indexOf(id)] + "」";
+              if (i === 2)
+                info +=
+                  "　另一条件见第 " +
+                  (rows.findIndex((e) => e.ids.includes(id) && e.a === (a === r.a ? 4 : 3)) + 1) +
+                  " 轮。";
+            }
+            return (passed[i] ? "✓ " : "○ ") + steps[i] + "　" + info;
+          })
+          .join("\n");
+        const missed = people.filter((p, i) => !past(i).some((r) => r.ids.length === 1)).map((p) => p[0]);
+        const next = missed.length
+          ? "下次给 " + missed.join("、") + " 一次回答机会。"
+          : tips[passed.indexOf(false)] || "用另一课题重试，留意是否还能独立表达。";
+        const pairs = book.comparisons
+          .map(({ at, old }) => {
+            const r = rows[at];
+            return (
+              "第 " +
+              (at + 1) +
+              " 轮 · 原讲法：" +
+              old[0].q +
+              "\n" +
+              describe(old[0]) +
+              "\n当前讲法：" +
+              (r ? r.q + "\n" + describe(r) : "等待重讲")
+            );
+          })
+          .join("\n\n");
+        return [
+          ["试讲概况", lesson.title + " · " + format(book.ms) + " · " + rows.length + " 轮\n" + names],
+          ["教学环节与证据", evidence + "\n\n跟读只算示范。进度按教学动作和顺序记录，不代表真实学习效果。"],
+          ["建议再试", next],
+          ["重讲对照", pairs || "尚未重讲。可在课堂记录中选择起点。"],
+        ];
+      }
+      function finish() {
+        if (!book.events.length || rec) return;
+        freeze();
+        book.ended = true;
+        $("options").hidden = false;
+        document.body.classList.remove("showcase");
+        $("project").textContent = "投屏视图";
+        render();
+        save();
+        const el = $("reviewText");
+        el.replaceChildren();
+        sections().forEach(([title, body]) => {
+          const h = document.createElement("h3"),
+            p = document.createElement("p");
+          h.textContent = title;
+          p.textContent = body;
+          el.append(h, p);
+        });
+        $("reflect").value = book.note;
+        modal("report");
+      }
+      function restart() {
+        if (rec || (book.events.length && !confirm("清空本课的进度与反思？如需保留，请先导出复盘。"))) return;
+        freeze();
+        books[course] = empty();
+        select(course);
+        $("report").close();
+        $("question").value = "";
+        render();
+        save();
+      }
+      $("download").onclick = () => {
+        const txt = [
+          "# 知语教室 · 试讲复盘",
+          ...sections().map(([t, s]) => "## " + t + "\n\n" + s),
+          "## 个人反思\n\n" + book.note,
+          "## 课堂原话",
+          ...book.events.map(
+            (r, i) =>
+              "### 第 " + (i + 1) + " 轮 · " + format(r.ms) + "\n\n老师：" + r.q + "\n\n" + describe(r),
+          ),
+        ]
+          .join("\n\n")
+          .replaceAll("<", "&lt;");
+        const link = document.createElement("a");
+        link.download = "试讲复盘-" + (course + 1) + ".md";
+        link.href = URL.createObjectURL(new Blob([txt], { type: "text/markdown;charset=utf-8" }));
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+      };
+      $("reflect").oninput = () => {
+        book.note = $("reflect").value;
+        save();
+      };
+      $("finish").onclick = finish;
+      $("new").onclick = $("again").onclick = restart;
+      $("pause").onclick = () => modal("paused");
+      $("switch").onclick = () => modal("courses");
+      document.querySelectorAll("[data-course]").forEach((b) => {
+        b.onclick = () => {
+          select(Number(b.dataset.course));
+          $("courses").close();
+          $("question").value = "";
+          render();
+          save();
+          start();
+        };
+      });
+      $("all").onclick = () => focusOn(-1);
+      $("rotate").onclick = () => focusOn(-2);
+      $("undo").onclick = () => rewind(book.events.length - 1);
+      $("records").onclick = () => {
+        $("full").replaceChildren(...book.events.map((r, j) => entry(r, j, true)));
+        modal("timeline");
+      };
+      $("sound").onclick = () => {
+        stop();
+        voice = !voice;
+        $("sound").textContent = voice ? "朗读开" : "朗读关";
+        $("sound").setAttribute("aria-pressed", voice);
+      };
+      $("project").onclick = () => {
+        const on = document.body.classList.toggle("showcase");
+        $("project").textContent = on ? "退出投屏" : "投屏视图";
+        if (on) {
+          document.querySelector(".panel").style.display = "block";
+          $("options").hidden = true;
+        } else {
+          document.querySelector(".panel").style.display = "";
+          $("options").hidden = false;
+        }
+      };
+      document.querySelector("form").onsubmit = (e) => {
+        e.preventDefault();
+        const q = $("question").value.trim();
+        if (!q) return;
+        const a = classify(q);
+        ask(a, q);
+      };
+      let agreed = false;
+      $("mic").onclick = () => {
+        if (rec) {
+          rec.stop();
+          return;
+        }
+        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Speech) return notice("当前浏览器没有语音识别，请改用文字或设备输入法听写。");
+        if (!agreed && !confirm("浏览器听写可能向语音服务商发送声音。请只讲虚构课堂内容。继续吗？")) return;
+        agreed = true;
+        stop();
+        rec = new Speech();
+        const active = rec;
+        const controls = Array.from(
+          document.querySelectorAll("button:not(:disabled),input:not(:disabled)"),
+        ).filter((b) => b !== $("mic"));
+        controls.forEach((b) => (b.disabled = true));
+        $("mic").classList.add("primary");
+        notice("正在听，请说一句话。再点麦克风可停止。");
+        rec.lang = "zh-CN";
+        let error = false;
+        rec.onresult = (e) => {
+          if (active === rec) $("question").value = e.results[0][0].transcript.slice(0, 220);
+        };
+        rec.onerror = () => (error = true);
+        rec.onend = () => {
+          rec = null;
+          controls.forEach((b) => (b.disabled = false));
+          $("mic").classList.remove("primary");
+          notice(error ? "未识别到语音，可改用文字。" : "请核对转写，再点发言。");
+        };
+        try {
+          rec.start();
+        } catch {
+          error = true;
+          rec.onend();
+        }
+      };
+      if (location.protocol.startsWith("http")) $("lab").hidden = false;
+      render();
+      save();
+      start();
+    </script>
+  </body>
+</html>
