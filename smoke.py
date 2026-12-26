@@ -1,8 +1,9 @@
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as p:
-    b=p.chromium.launch()
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
     page=b.new_page()
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -24,5 +25,43 @@ with sync_playwright() as p:
     page.keyboard.press('Escape')
     page.set_viewport_size({'width':375,'height':820})
     assert page.evaluate('document.documentElement.scrollWidth<=375')
+    # Deterministic recognition, without accessing a real microphone.
+    page.evaluate("""window.SpeechRecognition = class {
+        start(){ this.onresult({results:[[{transcript:'门开着'}]]}); this.onend() }
+    }; void 0""")
+    page.on('dialog',lambda d:d.accept())
+    page.click('#mic')
+    assert page.input_value('#question')=='门开着'
+    previous=page.locator('article').count()
+    page.click('#send')
+    assert page.locator('article').count()==previous+1
+
+    import server, threading, json
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    received=[]
+    class Fake(BaseHTTPRequestHandler):
+        def do_POST(self):
+            received.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps({'choices':[{'message':{'content':'模拟回包'}}]}).encode())
+    for handler in (Fake,server.Handler):
+        http=ThreadingHTTPServer(('127.0.0.1',0),handler)
+        threading.Thread(target=http.serve_forever,daemon=True).start()
+        if handler is Fake:
+            server.API=f'http://127.0.0.1:{http.server_port}/v1/chat/completions'
+        else:
+            server.PORT=http.server_port
+    server.MODEL='test'
+    page.goto(f'http://127.0.0.1:{server.PORT}/')
+    page.select_option('#engine','local')
+    assert page.locator('article').count()==0
+    page.locator('.card').first.click()
+    page.locator('#quick button').first.click()
+    page.wait_for_selector('article',timeout=3000)
+    assert len(received[0]['messages'])==2
+    assert '模拟回包' in page.locator('article').inner_text()
+    page.click('#undo')
+    assert page.locator('article').count()==0
     assert not errors,errors
     b.close()

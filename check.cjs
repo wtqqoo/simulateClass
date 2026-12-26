@@ -1,5 +1,5 @@
 const vm=require('node:vm'), assert=require('node:assert/strict')
-const el=()=>({append(){},replaceChildren(){},insertAdjacentHTML(){},querySelector:el,addEventListener(){},showModal(){},value:'rule'})
+const el=()=>({append(){},children:[],replaceChildren(){},insertAdjacentHTML(){},querySelector:el,addEventListener(){},showModal(){},value:'rule'})
 const elements={};const ctx={document:{getElementById:id=>elements[id]??=el(),createElement:el,querySelector:el},window:{},location:{protocol:"file:"},structuredClone,assert}
 const src=require('node:fs').readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
 vm.runInNewContext(src+`
