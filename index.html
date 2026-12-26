@@ -7,7 +7,7 @@
 dialog label{display:block;margin:12px 0}dialog input,dialog select,dialog textarea{display:block;width:100%;padding:9px;border-radius:9px;border:1px solid #ccd9d3;font:inherit}dialog textarea{min-height:80px}#paper{white-space:pre-wrap;overflow-wrap:anywhere}#onair{font-size:13px;color:#176650}.active{border-color:#d69431}
 </style>
 <header><span class="logo">语</span><b>知语教室</b><small>国际中文微格教学</small><span class="space"></span><span class="pill" id="mode">离线规则演示</span><button id="mute">停播</button><button id="voice">朗读关</button><button id="reset">重新上课</button></header>
-<main><div class="row"><h1>可能补语 · 跑得掉吗？</h1><span class="space"></span><small id="turn"></small><button id="edit">学生档案</button><button id="quiz">双轮测评</button><button id="review">课堂复盘</button></div>
+<main><div class="row"><h1>可能补语 · 跑得掉吗？</h1><span class="space"></span><small id="turn"></small><button id="lessons" hidden>历史课堂</button><button id="edit">学生档案</button><button id="quiz">双轮测评</button><button id="review">课堂复盘</button></div>
 <section><div>
 <div class="board">
 <svg viewBox="0 0 140 145" fill="none" stroke="#fff6dc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M81 116V20h48v96M119 67h2M10 120h124M18 132h60" opacity=".65"/><g id="door"></g><path d="M28 85Q8 60 32 52Q16 19 26 17Q33 11 43 48Q53 12 63 20Q70 26 54 53Q84 67 60 85Q85 111 60 118H26Q3 116 28 85ZM37 68v3m16-3v3M42 77q3 5 6 0M35 98l7 5m11-5-6 5"/><path stroke="#ffd784" d="M4 47h12M8 35l9 5M87 4l4 7"/></svg>
@@ -20,10 +20,10 @@ dialog label{display:block;margin:12px 0}dialog input,dialog select,dialog texta
 <form><button type="button" id="mic">语音</button><input id="question" maxlength="300" aria-label="教师发言" placeholder="输入教师的话，或点选上方示例" required><button class="primary" id="send">发言 ↗</button></form>
 <div id="status" class="muted" role="status"></div></div></div>
 <aside class="panel"><div class="row"><h2>课堂记录</h2><span class="space"></span><button id="undo">退回一轮</button></div><div id="log"></div><div class="hint" id="tip"></div></aside></section>
-<footer class="muted">试讲版 0.3　·　默认使用预设反应，本地模型模式单独开课。记录仅在本页保留。</footer>
+<footer class="muted">试讲版 0.4　·　默认使用预设反应，本地模型模式单独开课。离线文件仅在本页保留。</footer>
 <dialog id="report"><h2>本次试讲复盘</h2><p id="summary"></p><div class="row"><button id="save" class="primary">导出记录</button><button onclick="this.closest('dialog').close()">关闭</button></div></dialog>
 </main>
-<dialog id="profiles"><h2>学生档案</h2><small>调整个人经历，国籍不决定答题规则。仅本次页面有效。</small>
+<dialog id="archive"><h2>历史课堂</h2><small>只保存在这台电脑。原模型未配置时无法续课。</small><div id="saved"></div><button onclick="this.closest('dialog').close()">关闭</button></dialog><dialog id="profiles"><h2>学生档案</h2><small>调整个人经历，国籍不决定答题规则。后端开课后随课堂保存。</small>
 <label>选择学生<select id="who"></select></label>
 <label>汉语水平<select id="level"></select></label>
 <label>主动性<select id="willing"><option value="2">积极举手</option><option value="1">偶尔参与</option><option value="0">等待点名</option></select></label>
@@ -58,9 +58,69 @@ let edited=false,previous='rule',testing=false;
 const available=()=>!busy&&!listening&&!testing;
 
 const blank=()=>({scene:0,seen:[0,0,0,0],say:students.map(()=> '等待老师发言')});
+let persistent=false,room=null;
+function profiles(){
+ return students.map((s,i)=>({...prefs[i],name:s[0],language:s[2],trait:s[8],level:s[3]}))
+}
+async function api(path,body,method){
+ const res=await fetch(path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+ if(!res.ok)throw Error(res.status===409?'课堂已更新或模型已变化，请重新打开历史课堂。':'服务未完成请求，请检查课堂记录和服务配置。')
+ return res.json()
+}
+function restore(r){
+ room=r;history=r.history;state=history.length?structuredClone(history.at(-1).state):blank();
+ r.profiles.forEach((p,i)=>{
+   prefs[i]={known:p.known,unknown:p.unknown,w:p.w};
+   students[i][3]=p.level;students[i][8]=p.trait
+ })
+ $('engine').value=previous=r.engine;modelName=r.label;$('mode').textContent=r.label;
+ $('undo').disabled=!history.length
+}
+async function runSaved(q,undo=false){
+ busy=true;stop();$('engine').disabled=true;$('question').disabled=true;render();
+ try{
+  if(!room)room=await api('/rooms',{profiles:profiles(),engine:$('engine').value});
+  const path='/rooms/'+room.id;
+  const r=undo?await api(path+'/undo?version='+room.version,{}):await api(path+'/turn',{q,target:selected,policy:$('policy').value,version:room.version});
+  restore(r);$('question').value='';
+  if(!undo&&read)for(const i of history.at(-1).ids){
+   const u=new SpeechSynthesisUtterance(state.say[i]);u.lang='zh-CN';speechSynthesis.speak(u)
+  }
+ }catch(e){$('status').textContent=e.message;return}
+ finally{busy=false;$('engine').disabled=false;$('question').disabled=false;$('undo').disabled=!history.length}
+ render()
+}
+async function listLessons(){
+ if(!available())return;
+ stop();const list=$('saved');list.replaceChildren();
+ if(!$('archive').open)$('archive').showModal();
+ try{
+ const rows=await api('/rooms');
+ if(!rows.length)list.textContent='还没有课堂。发出第一句后自动保存。';
+ for(const r of rows){
+  const item=document.createElement('article'),load=document.createElement('button'),del=document.createElement('button');
+  item.textContent=new Date(r.updated.replace(' ','T')+'Z').toLocaleString()+' · '+r.label+' · '+r.count+' 轮';
+  load.textContent='继续';del.textContent='删除';
+  load.disabled=!Array.from($('engine').options).some(o=>o.value===r.engine&&(r.engine==='rule'||o.textContent===r.label));
+  load.onclick=async()=>{
+   if(r.engine==='cloud'&&!confirm('继续此课后发言将调用云端模型，可能计费。继续？'))return;
+   try{const data=await api('/rooms/'+r.id);restore(data);selected=-1;$('question').value='';$('archive').close();render()}
+   catch(e){alert(e.message)}
+  };
+  del.onclick=async()=>{
+   if(!confirm('永久删除这节课的全部记录？'))return;
+   try{await api('/rooms/'+r.id,null,'DELETE');if(room?.id===r.id)init();await listLessons()}catch(e){alert(e.message)}
+  };
+  item.append(document.createElement('br'),load,del);list.append(item)
+ }
+ }catch(e){list.textContent=e.message}
+}
+$('lessons').onclick=listLessons;
+
 function init(){
+ room=null;
  stop();$('question').value='';
- if(liveMode()||edited){
+ if(persistent||liveMode()||edited){
   state=blank();history=[];selected=-1;render();return
  }
  state={scene:0,seen:[0,0,0,0],say:['老师，他摔倒了吗？','（看着同学，没说话）','他已经跑掉了吗？','谁在说这句话呀？']};history=[];selected=-1;record(first,[0,1,2,3],'首听示例');render()}
@@ -71,10 +131,10 @@ function render(){
  $('topic').textContent=[first,'门开着，兔子能出去吗？','门锁了，兔子能出去吗？','箱子太重了，他搬得动吗？'][k];
  $('door').innerHTML=['','<path d="M128 20l-22 8v80l22 8" stroke="#ffd784"/>','<path d="M83 70h46M83 78h46" stroke="#ffd784"/>','<path fill="#ad7545" d="M79 84h54v34H79zM105 84v34"/>'][k];
  $('caption').textContent=['先听听每个人的理解，再选择一名学生追问。','唯一出口打开了，兔子还在院里。','唯一出口锁住了，兔子还在院里。','先确认学生是否认识“搬”和“重”。'][k];
- $('turn').textContent='第 '+history.length+' 轮';if(!history.length)$('turn').textContent='等待首问';$('undo').disabled=busy||history.length<=((liveMode()||edited)?0:1);
+ $('turn').textContent='第 '+history.length+' 轮';if(!history.length)$('turn').textContent='等待首问';$('undo').disabled=busy||history.length<=((persistent||liveMode()||edited)?0:1);
  $('target').textContent='向'+(selected<0?'全班':' '+students[selected][0])+' 提问';
  $('cards').replaceChildren();
- students.forEach((s,i)=>{let b=document.createElement('button');b.className='card'+(i===selected?' on':'');b.innerHTML=portrait(s,i)+'<b>'+s[0]+'</b><small>'+s[1]+' · HSK '+s[3]+'</small><span class="say"></span>';b.querySelector('.say').textContent=state.say[i];if((history.at(-1)?.hands??(!edited&&!liveMode()&&history.length===1?[0,3]:[])).includes(i))b.insertAdjacentHTML('beforeend','<span class="hand">举手</span>');b.onclick=()=>{if(!busy&&!listening){selected=i;render()}};$('cards').append(b)});
+ students.forEach((s,i)=>{let b=document.createElement('button');b.className='card'+(i===selected?' on':'');b.innerHTML=portrait(s,i)+'<b>'+s[0]+'</b><small>'+s[1]+' · HSK '+s[3]+'</small><span class="say"></span>';b.querySelector('.say').textContent=state.say[i];if((history.at(-1)?.hands??(!persistent&&!edited&&!liveMode()&&history.length===1?[0,3]:[])).includes(i))b.insertAdjacentHTML('beforeend','<span class="hand">举手</span>');b.onclick=()=>{if(!busy&&!listening){selected=i;render()}};$('cards').append(b)});
  const last=history.at(-1);
  $('onair').textContent=last?.hands?.length?'发言 · '+students[last.ids[0]][0]:last&&!last.ids.length?'暂无人举手':'';
  $('log').replaceChildren();history.forEach((r,j)=>{let a=document.createElement('article');let h=document.createElement('small');h.textContent='第 '+(j+1)+' 轮 · '+r.mode;a.append(h);let q=document.createElement('p');q.textContent='老师　'+r.q;a.append(q);if(!r.ids.length)a.append('（无人举手，可点名）');r.ids.forEach(i=>{let p=document.createElement('p'),n=document.createElement('b');n.textContent=students[i][0]+'　';p.append(n,r.state.say[i]);a.append(p)});$('log').append(a)});$('log').scrollTop=$('log').scrollHeight;
@@ -98,6 +158,7 @@ function reply(q,i){
 function stop(){window.speechSynthesis?.cancel()}
 async function ask(q){
  if(!q.trim()||!available())return;
+ if(persistent)return runSaved(q);
  const hands=selected<0&&$('policy').value==='one'?candidates(q):[];
  const ids=selected>=0?[selected]:$('policy').value==='one'?hands.slice(0,1):[0,1,2,3],before=structuredClone(state),live=liveMode();
  const notes=[];
@@ -107,10 +168,7 @@ async function ask(q){
  state.scene=/搬/.test(q)?3:/锁|门关/.test(q)?2:/门开/.test(q)?1:/以为/.test(q)?0:state.scene;
  for(let i of ids){
  if([1,2].includes(state.scene))state.seen[i]|=state.scene;
- if(live){let s=students[i],past=history.filter(r=>r.ids.includes(i)).slice(-6).map(r=>[r.q,r.state.say[i]]);
- let res=await fetch('/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({engine:$('engine').value,profile:s[0]+'，母语'+s[2]+'，HSK '+s[3]+'。'+s[8]+'。熟悉：'+prefs[i].known+'。未学：'+prefs[i].unknown+'。只用符合水平的语法，遇到生词可追问。',past,q,scene:['没有图','兔子在院里，门开着','兔子在院里，门锁了','箱子很重'][state.scene]})});
- if(!res.ok)throw Error();state.say[i]=(await res.json()).text}
- else state.say[i]=reply(q,i)
+ state.say[i]=reply(q,i)
  const t=state.say[i];
  notes.push([i,/摔倒|掉下来/.test(t)?'疑似词义误解':/已经/.test(t)?'留意可能与完成的区别':/[？?]|慢一点/.test(t)?'疑问或求助':/跑不掉|跑得掉/.test(t)?'出现目标结构，需另题确认':'已回应，理解待核实'])
  }
@@ -121,17 +179,17 @@ async function ask(q){
 document.querySelector("form").onsubmit=e=>{e.preventDefault();ask($("question").value)};
 examples.forEach((q,i)=>{let b=document.createElement('button');b.textContent=['再听原句','追问关键词','解释术语','门开着','门锁了','换个说法','搬箱子'][i];b.onclick=()=>ask(q);$('quick').append(b)});
 $('all').onclick=()=>{if(!busy&&!listening){selected=-1;render()}};
-$('undo').onclick=()=>{stop();history.pop();state=structuredClone(history.at(-1)?.state??blank());render()};
-$('reset').onclick=()=>{if(!busy&&(history.length<=((liveMode()||edited)?0:1)||confirm('清空本次记录并重新上课？'))){stop();init()}};
+$('undo').onclick=()=>{if(!available())return;if(persistent)return runSaved('',true);stop();history.pop();state=structuredClone(history.at(-1)?.state??blank());render()};
+$('reset').onclick=()=>{if(!busy&&(history.length<=((persistent||liveMode()||edited)?0:1)||confirm('另开一课？后端已存的历史课堂会保留。'))){stop();init()}};
 $('voice').onclick=()=>{if(!window.speechSynthesis){alert('浏览器不支持语音朗读');return}read=!read;stop();$('voice').textContent=read?'朗读开':'朗读关'};
-$('review').onclick=()=>{if(!available())return;stop();$('summary').textContent='首听示例不计入互动。以下统计回答机会，不代表掌握程度。\n\n'+students.map((s,i)=>s[0]+'　'+history.filter(r=>r.mode!=='首听示例').filter(r=>r.ids.includes(i)).length+' 次互动').join('\n')+'\n\n'+(history.some(r=>r.state.scene===3)?'换了新例子。学生在哪个词上遇到了困难？':'还可以用“搬箱子”检查迁移。')+'\n\n回看记录，找出你改变教法的那句话。'; $('summary').textContent+='\n\n观察线索（关键词推测）\n'+history.flatMap((r,j)=>(r.notes||[]).map(([i,label])=>'第 '+(j+1)+' 轮 · '+students[i][0]+' · '+label+'「'+r.state.say[i]+'」')).join('\n');$('report').showModal()};
+$('review').onclick=()=>{if(!available())return;stop();$('summary').textContent='首听示例不计入互动。以下统计回答机会，不代表掌握程度。\n\n'+students.map((s,i)=>s[0]+'　'+history.filter(r=>r.mode!=='首听示例').filter(r=>r.ids.includes(i)).length+' 次互动').join('\n')+'\n\n'+(history.some(r=>r.state.scene===3)?'换了新例子。学生在哪个词上遇到了困难？':'还可以用“搬箱子”检查迁移。')+'\n\n回看记录，找出你改变教法的那句话。'; $('summary').textContent+='\n\n观察线索（关键词推测）\n'+history.flatMap((r,j)=>(r.notes||[]).map(([i,label])=>'第 '+(j+1)+' 轮 · '+students[i][0]+' · '+label+'「'+r.state.say[i]+'」')).join('\n');if(state.memory)$('summary').textContent+='\n\n学生记忆（按关键词记录，非能力评分）\n'+state.memory.map((m,i)=>students[i][0]+' · 求助 '+m.questions+' 次，未提示尝试 '+m.attempts+' 次，最近：'+m.evidence+'\n待复核：'+(m.pending.join(' / ')||'无')).join('\n');$('report').showModal()};
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({model:liveMode()?modelName:null,prefs,students:students.map(s=>s[0]),history},null,2)],{type:'application/json'}));a.download='classroom.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 init();
 $('mute').onclick=stop;
 function lockMic(active){
  for(const id of ['engine','reset','review','send','question'])$(id).disabled=active;
  for(const b of $('quick').children)b.disabled=active;
- $('undo').disabled=active||history.length<=((liveMode()||edited)?0:1);
+ $('undo').disabled=active||history.length<=((persistent||liveMode()||edited)?0:1);
  $('mic').textContent=active?'结束':'语音';
 }
 $('mic').onclick=()=>{
@@ -162,12 +220,18 @@ $('mic').onclick=()=>{
  try{rec.start()}catch{error='无法启动语音识别，请改用文字。';finish()}
 };
 if(location.protocol.startsWith('http'))fetch('/config').then(r=>r.json()).then(c=>{
+ persistent=!!c.persistent;
+ if(persistent){
+  $('lessons').hidden=false;
+  document.querySelector('footer').textContent='试讲版 0.4 · 本机 SQLite 自动保存，历史课堂可继续或删除。';
+  init()
+ }
  for(const [key,label] of Object.entries(c.models))$('engine').add(new Option(label,key))
 }).catch(()=>{});
 $('engine').onchange=()=>{
  const key=$('engine').value;
  if(testing||(key==='cloud'&&!confirm('将发送虚构档案、场景和文字给已配置的云服务，可能计费。继续？'))||
- (history.some(r=>r.mode!=='首听示例')&&!confirm('切换模式将清空课堂。继续？'))){
+ (history.some(r=>r.mode!=='首听示例')&&!confirm('切换模式将另开课堂。继续？'))){
   $('engine').value=previous;return
  }
  previous=key;modelName=$('engine').selectedOptions[0].textContent;
@@ -188,7 +252,7 @@ $('who').onchange=openCard;
 $('apply').onclick=()=>{
  const i=Number($('who').value),known=$('known').value,unknown=$('unknown').value;
  if(terms(known).some(t=>terms(unknown).includes(t)))return alert('请移除重复的已学和未学词语。');
- if(history.some(r=>r.mode!=='首听示例')&&!confirm('清空本课记录，应用新档案？'))return;
+ if(history.some(r=>r.mode!=='首听示例')&&!confirm('另开课堂并应用新档案？'))return;
  prefs[i]={known,unknown,w:Number($('willing').value)};
  students[i][3]=Number($('level').value);students[i][8]=$('trait').value;
  edited=true;$('profiles').close();init();selected=i;render()

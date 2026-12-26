@@ -9,7 +9,6 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(Path('index.html').resolve().as_uri())
-    print(errors)
     assert page.locator('.card').count()==4
     page.locator('.card').first.click()
     for n in [1,3,4,5]:
@@ -46,34 +45,39 @@ with sync_playwright() as p:
             self.send_response(200)
             self.end_headers()
             self.wfile.write(json.dumps({'choices':[{'message':{'content':'模拟回包'}}]}).encode())
-    for handler in (Fake,server.Handler):
-        http=ThreadingHTTPServer(('127.0.0.1',0),handler)
-        threading.Thread(target=http.serve_forever,daemon=True).start()
-        if handler is Fake:
-            server.API=f'http://127.0.0.1:{http.server_port}/v1/chat/completions'
-        else:
-            server.PORT=http.server_port
+    import tempfile,uvicorn,socket,time
+    temp=tempfile.TemporaryDirectory()
+    server.DB=temp.name+'/test.db'
+    http=ThreadingHTTPServer(('127.0.0.1',0),Fake)
+    threading.Thread(target=http.serve_forever,daemon=True).start()
+    server.API=f'http://127.0.0.1:{http.server_port}/v1/chat/completions'
     server.MODEL='test'
+    sock=socket.socket();sock.bind(('127.0.0.1',0));server.PORT=sock.getsockname()[1]
+    web=uvicorn.Server(uvicorn.Config(server.app,log_level='error'))
+    threading.Thread(target=web.run,kwargs={'sockets':[sock]},daemon=True).start()
+    while not web.started:time.sleep(.02)
     page.goto(f'http://127.0.0.1:{server.PORT}/')
     page.select_option('#engine','local')
-    assert page.locator('article').count()==0
+    page.wait_for_selector('#log article',state='detached')
     page.locator('.card').first.click()
     page.locator('#quick button').first.click()
     page.wait_for_selector('article',timeout=3000)
     assert len(received[0]['messages'])==2
     assert '模拟回包' in page.locator('article').inner_text()
     page.click('#undo')
-    assert page.locator('article').count()==0
+    page.wait_for_selector('#log article',state='detached')
     page.select_option('#engine','rule')
     page.click('#edit')
     page.fill('#known','跑')
     page.fill('#unknown','门')
     page.click('#apply')
     page.locator('#quick button').nth(3).click()
+    page.wait_for_selector('#log article')
     assert '“门”' in page.locator('.say').first.inner_text()
     page.click('#all')
     page.select_option('#policy','one')
     page.locator('#quick button').first.click()
+    page.wait_for_selector('#log article:nth-child(2)')
     assert page.locator('article').last.locator('b').count()==1
     page.select_option('#engine','local')
     page.click('#quiz')
@@ -85,6 +89,14 @@ with sync_playwright() as p:
     assert '第二轮专用' not in str(received[-2])
     assert '第二轮专用' in str(received[-1])
     assert len(received[-1]['messages'])==4
-    assert page.locator('article').count()==0
+    page.wait_for_selector('#log article',state='detached')
+    page.click('#exam button:last-child')
+    page.reload()
+    page.click('#lessons')
+    page.locator('#saved article').filter(has_text='2 轮').get_by_text('继续').click()
+    page.wait_for_selector('#log article:nth-child(2)')
+    assert page.locator('#log article').count()==2
+    page.click('#review')
+    assert '学生记忆' in page.inner_text('#summary')
     assert not errors,errors
     b.close()

@@ -2,3 +2,6 @@
 __pycache__/
 *.jsonl
 classroom*.json
+*.sqlite3*
+.venv/
+review*/

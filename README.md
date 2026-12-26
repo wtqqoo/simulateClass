@@ -1,47 +1,53 @@
-# 知语教室 · simulateClass
+# 知语教室 · simulateClass v0.4
 
-国际中文教育微格教学试讲 Demo。用浏览器打开 index.html，默认无需账号和模型。选择 Jack，依次试“追问关键词”“门开着”“门锁了”“换个说法”，再退回一轮重讲。可选浏览器朗读，取决于系统中文语音支持。点课堂复盘可以导出 JSON。刷新页面清除记录。
+面向汉语国际教育微格教学的单机原型。四名虚拟学生的国籍、语言经历与课堂反应均为模拟。双击 index.html 仍可离线体验规则课堂，离线文件不保存历史。使用下面的方式运行后端才能续课及调用模型。
 
-默认规则首听固定展示四种可能反应。规则模式使用关键词与脚本，适合试走流程，不能当作模型评测数据。卡片显示各角色最近一次反应。暂不提供自动评分和正式持久化。
+## 启动
 
-## 可选本地模型
-
-先自行启动国产或开源模型的本地推理服务。需要兼容 POST /v1/chat/completions 的非流式文本接口。用 Python 3.10+ 启动本地页面，例子中的模型 ID 和端口替换为实际值。
+使用 Python 3.12，在工程目录运行。建议用独立虚拟环境。
 
 ```bash
-CLASS_MODEL=your-model-id MODEL_PORT=11434 python server.py
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-Windows PowerShell 可用以下命令。
+打开 http://127.0.0.1:8080 。点名 Jack，依次点击“门开着”“门锁了”“换个说法”。打开课堂复盘，查看每个学生的发言证据。刷新或重启后点“历史课堂”继续。每次另开课堂会保留旧记录，删除后不可恢复。只在可信个人电脑运行，未实现用户登录、多班权限或自动清理。默认数据库是启动目录的 classroom.sqlite3，可通过 CLASS_DB 指定持久路径。数据未加密，仅用虚构材料。应用不保存原始录音。浏览器语音输入可能使用联网服务，开启前有提示，语音转写核对后手动发言。
+
+## 本机模型及可选云服务
+
+先启动支持非流式 chat/completions 的国产或开源模型服务。模型需另行安装，示例中的模型 ID 换成实际值。Windows PowerShell 示例：
 
 ```powershell
-$env:CLASS_MODEL="your-model-id"
+$env:CLASS_MODEL="实际模型ID"
 $env:MODEL_PORT="11434"
 python server.py
 ```
 
-打开 http://127.0.0.1:8080 ，在输入框上方切换本地模型。仅向本机接口发送虚构学生简介、场景、对应学生最近六轮及当前问题。全班模式串行调用四次。若要独立测评，切换后请重新上课，模型模式从空白课堂开始，禁止将含脚本的课堂记录当作盲评答卷。只供单机开发使用。
+macOS 或 Linux 示例：
 
-## 验证
+```bash
+CLASS_MODEL=实际模型ID MODEL_PORT=11434 python server.py
+```
 
-Node.js 18+ 运行 node check.cjs 检查规则状态。可在安装 Playwright 和对应 Chromium 后运行 python smoke.py 测试网页交互。
+本机请求发送到 127.0.0.1 的指定端口，路径 /v1/chat/completions。需要云端时由操作者在服务器本地配置 CLASS_CLOUD_URL（获准的完整 HTTPS 地址）、CLASS_CLOUD_MODEL 和 CLASS_CLOUD_KEY。三项齐全才显示云端选项，服务端使用 Bearer 密钥。禁止提交凭据或公开端口。选择云服务可能产生费用并发送所选学生的档案、场景、问题和近六次个人问答。切换引擎会另开课堂。配置变化后原模型课堂仅在同名引擎可用时允许继续。
 
-## v0.2 语音试讲
+## 后端约定
 
-点击语音，确认浏览器可能向语音服务商发送声音后说一句中文。转写会填入编辑框，核对后点击发言。语音识别依赖浏览器、系统及网络，可使用系统输入法替代。朗读时可以点停播。使用本地对话模型不代表浏览器识别也在本地进行。
+- FastAPI 的 /docs 可查看接口。POST /rooms 创建档案快照，GET /rooms 列表，GET 或 DELETE /rooms/{id} 读取或删除。POST /rooms/{id}/turn 提交 q、target、policy、version，POST /rooms/{id}/undo?version=N 撤销最后一轮。版本冲突返回 409，重新载入。原 /reply 已由课堂接口替代。所有写操作要求同源 Origin。
+- SQLite 按课存储 JSON 快照，每个完整轮次才落库。单进程串行处理生成。模型失败整轮不入库，不排除部分上游请求已经计费。退回会移除最近一次记录及其记忆，未保留分支。仅适合短课。
+- StudentAgent 使用本人档案、待澄清片段和本人最近六次问答。全员对比按顺序调用最多四次，举手轮答最多一次，等待点名者不主动发言。学生不会读取同伴的私有对话。出现目标结构或跟读提示后，后续尝试按可能受提示处理，限本节课。规则与复盘采用关键词，只生成需要教师确认的观察，不证明掌握或遗忘。未自动跨课继承。
+- GET /config 返回可用模型名称。POST /test 独立于课堂，不保存到课堂库。双轮测评导入私有 questions.jsonl，每次执行一道题。未配置模型可预览。第一轮不发送追问，第二轮附上原答。
 
-切换模式会清空本次课堂，请先导出。模型模式的第一轮无脚本历史，单个角色只接收自己的最近问答。本版只做文字模型对接，无法根据声音判断语气。浏览器测试模拟语音识别回调和模型 HTTP 返回，未使用真实麦克风和模型。可用 CHROME_BIN 指定已安装的 Chromium。
+## 批量测评
 
-## v0.3 学生与调度
+将 questions.jsonl 放在工程根目录，勿提交。每行需包含 id、system、role、scene、first、follow。以下命令针对本机模型。check 仅一题，pilot 为 12 题各三次，extended 为余下 88 题各一次。每段两次调用，明确核算费用后再使用云端。脚本直连指定 URL；如果配置 CLASS_EVAL_KEY，会发送到指定地址，切换服务前先清除。盲卷不包含来源字段，自报品牌需人工遮盖。映射单独保管。
 
-- 点“学生档案”修改水平、学习经历、已知词、未学词、主动性。保存会重开课堂，避免旧记录影响新角色。刷新恢复默认档案。未学词使用字面匹配，非分词器。自定义档案开课时不注入首听示例。
-- “全班”取消点名。选“全员对比”逐人作答，选“举手轮答”每次最多一人发言。积极者每轮候选，偶尔参与者隔轮候选，等待点名者不主动发言。优先互动较少者，同等机会按主动性与座次排序。无人举手可点名。
-- 复盘按关键词标记疑问、潜在误解和目标结构，并列原句。标签仅供复核，不能作成绩。模型的水平和语法限制是提示约束，不保证完全遵守。
+```bash
+python dry_test.py
+python collect.py --stage check --model MODEL_ID --url http://127.0.0.1:11434/v1/chat/completions --notes "填写版本和推理设置" --out first.jsonl
+python blind.py --stage check --out review01 first.jsonl
+```
 
-## 云端可选配置
+## 开发验证
 
-本机运行 server.py 前，由运行者在本机环境设置 CLASS_CLOUD_URL（经批准的国产模型完整 HTTPS 聊天补全接口）、CLASS_CLOUD_MODEL（具体 ID）和 CLASS_CLOUD_KEY（仅服务端）。三项齐全才显示云端选项。需要支持 Bearer、messages、非流式 max_tokens 以及 choices[0].message.content。请勿将密钥写入仓库。只在可信个人电脑使用，禁止转发端口。云端会传输选定角色与文字片段，可能计费。全员对比最多调用四次，轮答最多一次。
-
-## 题库
-
-打开双轮测评，导入先前私有测评包中的 试卷/questions.jsonl。每行包含 id、system、role、scene、first、follow 六个字符串。题库不进公开仓库。可离线预览，须切换模型才能逐题执行。首问结束后才发追问，不带课堂记忆。导出 raw.jsonl 含模型名与原始答卷，需另外匿名后再审核。刷新前导出。本入口用于逐题调试，正式批量盲评仍使用测评包中的考务脚本。
+运行 node check.cjs 验证离线规则。另装 httpx、playwright 与 Chromium 后运行 python -m unittest 和 python smoke.py。可用 CHROME_BIN 指定 Chromium。浏览器测试用模拟识别和模型回包，不调用真实计费服务。dry_test.py 需要私有题库，仅验证测评流程。

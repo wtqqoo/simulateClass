@@ -1,7 +1,17 @@
 """Local classroom server with optional local chat-completions adapter."""
 import json, os, urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import sqlite3
+from contextlib import closing
+from threading import Lock
+from uuid import uuid4
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, Field
+import uvicorn
+from agents import advance
 
 MODEL = os.getenv("CLASS_MODEL", "")
 PORT = int(os.getenv("CLASS_PORT", "8080"))
@@ -23,63 +33,168 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
 
-class Handler(BaseHTTPRequestHandler):
-    def respond(self, obj, status=200):
-        page = isinstance(obj, bytes)
-        data = obj if page else json.dumps(obj, ensure_ascii=False).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", ("text/html" if page else "application/json")+"; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+DB = os.getenv("CLASS_DB", "classroom.sqlite3")
+app = FastAPI(title="知语教室", version="0.4")
+writer = Lock()
 
-    def do_GET(self):
-        if self.path in ("/","/index.html"):
-            self.respond(Path(__file__).with_name("index.html").read_bytes())
-        elif self.path == "/config":
-            self.respond({"models":models()})
-        else:
-            self.respond({},404)
 
-    def do_POST(self):
-        if self.path not in ("/reply", "/test"):
-            return self.respond({},404)
-        if self.headers.get("Origin") not in [f"http://{h}:{PORT}" for h in ("127.0.0.1","localhost")]:
-            return self.respond({},403)
-        try:
-            n=int(self.headers.get("Content-Length",0))
-            if not 0<n<=32768:
-                return self.respond({},413)
-            d=json.loads(self.rfile.read(n))
-            engine=d.get("engine","local")
-            if engine not in models():
-                return self.respond({},400)
-            if self.path=="/test":
-                msgs=d["messages"]
-                roles=[m["role"] for m in msgs]
-                if roles not in (["system","user"],["system","user","assistant","user"]):
-                    return self.respond({},400)
-            else:
-                msgs=[{"role":"system","content":"扮演学中文的学生，按你的水平自然反应，只说一句话或简短动作，可以不懂，不要讲课。"+d["profile"]}]
-                for q,a in d["past"][-6:]:
-                    msgs.extend([{"role":"user","content":q},{"role":"assistant","content":a}])
-                msgs.append({"role":"user","content":"场景："+d["scene"]+"。老师："+d["q"]})
-            headers={"Content-Type":"application/json"}
-            if engine=="cloud":
-                headers["Authorization"]="Bearer "+KEY
-            body=dict(model=CLOUD if engine=="cloud" else MODEL,messages=msgs,stream=False,max_tokens=512)
-            req=urllib.request.Request(URL if engine=="cloud" else API,json.dumps(body).encode(),headers)
-            with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as res:
-                choice=json.load(res)["choices"][0]
-                if choice.get("finish_reason")=="length":
-                    raise ValueError()
-                text=choice["message"]["content"].strip()
-            if not text or '<think>' in text:
+class Profile(BaseModel):
+    name: str
+    language: str
+    level: int = Field(ge=1,le=6)
+    trait: str
+    known: str
+    unknown: str
+    w: int = Field(ge=0,le=2)
+
+
+class Lesson(BaseModel):
+    engine: Literal["local","cloud","rule"]
+    profiles: list[Profile] = Field(min_length=4,max_length=4)
+
+
+class Turn(BaseModel):
+    version: int
+    q: str = Field(min_length=1,max_length=300)
+    target: int = Field(ge=-1,le=3)
+    policy: Literal["all","one"]
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    hosts = {f"{h}:{PORT}" for h in ("localhost","127.0.0.1")}
+    if request.headers.get("host") not in hosts:
+        return Response(status_code=403)
+    if request.method not in ("GET","HEAD") and request.headers.get("origin") not in {
+            "http://"+h for h in hosts}:
+        return Response(status_code=403)
+    response = await call_next(request)
+    response.headers["Cache-Control"]="no-store"
+    return response
+
+
+def connect():
+    conn = sqlite3.connect(DB)
+    conn.execute("""CREATE TABLE IF NOT EXISTS lessons
+                    (id TEXT PRIMARY KEY, version INTEGER, data TEXT, updated TEXT)""")
+    return conn
+
+
+def read(key):
+    with closing(connect()) as db:
+        row=db.execute("SELECT version,data FROM lessons WHERE id=?",(key,)).fetchone()
+    if not row:
+        raise HTTPException(404,"课堂不存在")
+    return dict(id=key,version=row[0],**json.loads(row[1]))
+
+
+def save(room):
+    key,version=room["id"],room["version"]
+    data=json.dumps({k:v for k,v in room.items() if k not in ("id","version")},ensure_ascii=False)
+    with closing(connect()) as db, db:
+        if version==0:
+            db.execute("INSERT INTO lessons VALUES(?,1,?,datetime('now'))",(key,data))
+        elif not db.execute("UPDATE lessons SET data=?,version=version+1,updated=datetime('now') WHERE id=? AND version=?",
+                            (data,key,version)).rowcount:
+            raise HTTPException(409,"版本已变")
+    room["version"]+=1
+    return room
+
+
+def generate(engine,msgs):
+    if engine not in models():
+        raise HTTPException(400,"未配置模型")
+    cloud=engine=="cloud"
+    headers={"Content-Type":"application/json"}
+    if cloud:
+        headers["Authorization"]="Bearer "+KEY
+    body=dict(model=CLOUD if cloud else MODEL,messages=msgs,stream=False,max_tokens=512)
+    req=urllib.request.Request(URL if cloud else API,json.dumps(body).encode(),headers)
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(req,timeout=45) as res:
+            choice=json.load(res)["choices"][0]
+            text=choice["message"]["content"].strip()
+            if choice.get("finish_reason")=="length" or not text or '<think>' in text:
                 raise ValueError()
-            self.respond({"text":text})
-        except Exception:
-            self.respond({"error":"model unavailable"},502)
+            return text
+    except Exception as e:
+        raise HTTPException(502,"模型调用失败") from e
+
+
+@app.get("/")
+@app.get("/index.html")
+def home():
+    return FileResponse(Path(__file__).with_name("index.html"))
+
+
+@app.get("/config")
+def config():
+    return {"models":models(),"persistent":True}
+
+
+@app.post("/test")
+def test(d:dict):
+    msgs=d.get("messages",[])
+    if [m.get("role") for m in msgs] not in (["system","user"],["system","user","assistant","user"]):
+        raise HTTPException(400)
+    return {"text":generate(d.get("engine"),msgs)}
+
+
+@app.post("/rooms")
+def create(data:Lesson):
+    label={"rule":"后端规则",**models()}.get(data.engine)
+    if not label:
+        raise HTTPException(400)
+    return save(dict(id=uuid4().hex,version=0,history=[],label=label,**data.model_dump()))
+
+
+@app.get("/rooms")
+def rooms():
+    with closing(connect()) as db:
+        return [dict(id=k,updated=t,label=l,count=n,engine=e) for k,t,l,n,e in db.execute(
+            """SELECT id,updated,json_extract(data,'$.label'),json_array_length(data,'$.history'),
+            json_extract(data,'$.engine') FROM lessons ORDER BY updated DESC,rowid DESC""")]
+
+
+@app.get("/rooms/{key}")
+def get(key:str):
+    return read(key)
+
+
+def current(key,version):
+    room=read(key)
+    if room["version"]!=version:
+        raise HTTPException(409,"请重新载入课堂")
+    return room
+
+
+@app.post("/rooms/{key}/turn")
+def respond(key:str,turn:Turn):
+    with writer:
+        room=current(key,turn.version)
+        if room["engine"]!="rule" and models().get(room["engine"])!=room["label"]:
+            raise HTTPException(409,"模型已变化")
+        room["history"].append(advance(room,turn,generate))
+        return save(room)
+
+
+@app.post("/rooms/{key}/undo")
+def undo(key:str,version:int):
+    with writer:
+        room=current(key,version)
+        if not room["history"]:
+            raise HTTPException(409)
+        room["history"].pop()
+        return save(room)
+
+
+@app.delete("/rooms/{key}")
+def delete(key:str):
+    with writer, closing(connect()) as db, db:
+        if not db.execute("DELETE FROM lessons WHERE id=?",(key,)).rowcount:
+            raise HTTPException(404)
+    return {"deleted":True}
+
 
 if __name__=="__main__":
-    print(f"http://127.0.0.1:{PORT}")
-    ThreadingHTTPServer(("127.0.0.1",PORT),Handler).serve_forever()
+    uvicorn.run(app,host="127.0.0.1",port=PORT)
