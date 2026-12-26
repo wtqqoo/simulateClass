@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
     page=b.new_page()
+    page.set_default_timeout(3000)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(Path('index.html').resolve().as_uri())
@@ -62,6 +63,28 @@ with sync_playwright() as p:
     assert len(received[0]['messages'])==2
     assert '模拟回包' in page.locator('article').inner_text()
     page.click('#undo')
+    assert page.locator('article').count()==0
+    page.select_option('#engine','rule')
+    page.click('#edit')
+    page.fill('#known','跑')
+    page.fill('#unknown','门')
+    page.click('#apply')
+    page.locator('#quick button').nth(3).click()
+    assert '“门”' in page.locator('.say').first.inner_text()
+    page.click('#all')
+    page.select_option('#policy','one')
+    page.locator('#quick button').first.click()
+    assert page.locator('article').last.locator('b').count()==1
+    page.select_option('#engine','local')
+    page.click('#quiz')
+    case=dict(id='Q001',role='Jack',system='测试',scene='首听',first='首问',follow='第二轮专用')
+    page.set_input_files('#bank',dict(name='questions.jsonl',mimeType='text/plain',
+        buffer=json.dumps(case).encode()))
+    page.click('#run')
+    page.wait_for_function("document.getElementById('paper').textContent.includes('模拟回包')",timeout=4000)
+    assert '第二轮专用' not in str(received[-2])
+    assert '第二轮专用' in str(received[-1])
+    assert len(received[-1]['messages'])==4
     assert page.locator('article').count()==0
     assert not errors,errors
     b.close()
